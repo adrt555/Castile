@@ -3,7 +3,8 @@
 import { useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { db } from "@/lib/db";
+import { crmProducts } from "@/lib/crmProducts";
+import { createPurchaseOrder } from "@/app/actions/purchaseOrderActions";
 import QuotePrintTemplate from "../../orders/QuotePrintTemplate";
 
 interface NewItem {
@@ -39,9 +40,9 @@ export default function CreatePurchaseOrderPage() {
     
     // For printing
     const [showPrint, setShowPrint] = useState(false);
-    const [savedOrderId, setSavedOrderId] = useState<string | null>(null);
+    const [savedPO, setSavedPO] = useState<any | null>(null);
 
-    const products = db.getProducts();
+    const products = crmProducts;
 
     // ── item helpers ────────────────────────────────────────────────────────
     const updateItem = (id: string, changes: Partial<NewItem>) => {
@@ -84,45 +85,49 @@ export default function CreatePurchaseOrderPage() {
     const total = subtotal + tax + parsedFreight;
 
     // ── submit ───────────────────────────────────────────────────────────────
-    const handleSubmit = (e: React.FormEvent) => {
+    const handleSubmit = async (e: React.FormEvent) => {
         e.preventDefault();
         if (!manufacturer.trim()) return alert('Please enter a manufacturer.');
         const valid = items.filter(i => i.productId && i.boxes > 0);
         if (!valid.length) return alert('Please add at least one line item with boxes.');
 
-        const created = db.createPurchaseOrder({
-            manufacturer,
-            status: "Pending",
-            expectedDate: expectedDate || "TBD",
-            notes,
-            items: valid.map(i => ({
-                sku: i.sku,
-                description: i.description,
-                boxes: i.boxes,
-                sqftPerBox: i.sqftPerBox,
-                quantitySqft: i.quantitySqft,
-                unitCost: i.unitCost,
-                totalLineCost: i.totalLineCost,
-            })),
-            subtotal,
-            freight: parsedFreight,
-            tax,
-            total,
-        });
+        try {
+            const created = await createPurchaseOrder({
+                manufacturer,
+                status: "Pending",
+                expectedDate: expectedDate || "TBD",
+                notes,
+                items: valid.map(i => ({
+                    sku: i.sku,
+                    description: i.description,
+                    boxes: i.boxes,
+                    sqftPerBox: i.sqftPerBox,
+                    unitCost: i.unitCost,
+                    totalLineCost: i.totalLineCost,
+                })),
+                subtotal,
+                freight: parsedFreight,
+                tax,
+                total,
+            });
 
-        // Show print mode instead of immediately routing away
-        setSavedOrderId(created.id);
-        setShowPrint(true);
+            // Show print mode instead of immediately routing away
+            setSavedPO(created);
+            setShowPrint(true);
+        } catch (error) {
+            console.error("Error creating PO:", error);
+            alert("Failed to create purchase order. Please try again.");
+        }
     };
 
     // If print mode is active, render the print layout wrapper
-    if (showPrint && savedOrderId) {
+    if (showPrint && savedPO) {
         return (
             <div className="max-w-4xl mx-auto py-12">
                 <div className="flex items-center justify-between mb-8 border-b border-zinc-200 pb-4">
                     <div>
                         <h1 className="text-2xl font-bold text-zinc-900">Purchase Order Created</h1>
-                        <p className="text-zinc-500">PO #{savedOrderId} has been saved.</p>
+                        <p className="text-zinc-500">PO #{savedPO.poNumber} has been saved.</p>
                     </div>
                     <div className="flex gap-3">
                         <button onClick={() => window.print()} className="px-5 py-2.5 bg-zinc-900 hover:bg-zinc-800 text-white rounded-lg font-semibold flex items-center gap-2">
@@ -136,9 +141,9 @@ export default function CreatePurchaseOrderPage() {
                 
                 <div className="bg-white border shadow-sm print:shadow-none print:border-none p-12 relative">
                     <QuotePrintTemplate
-                        orderId={savedOrderId}
+                        orderId={savedPO.poNumber}
                         status="Pending"
-                        createdAt={new Date().toISOString()}
+                        createdAt={savedPO.createdAt.toISOString()}
                         clientName={manufacturer} // Manufacturer effectively takes the "Bill To" spot on the PO
                         items={items.filter(i => i.productId && i.boxes > 0).map(i => ({
                             productName: i.description,
