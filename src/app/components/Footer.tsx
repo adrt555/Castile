@@ -1,88 +1,88 @@
 import Link from "next/link";
 import Image from "next/image";
 
+const cols = [
+    {
+        title: "Collections",
+        links: [
+            { href: "/products", label: "All collections" },
+            { href: "/products?look=Marble", label: "Marble look" },
+            { href: "/products?look=Stone", label: "Stone look" },
+            { href: "/products?look=Wood", label: "Wood look" },
+            { href: "/products?look=Concrete", label: "Concrete look" },
+            { href: "/products?usage=Outdoor", label: "Indoor & outdoor" },
+        ],
+    },
+    {
+        title: "Studio",
+        links: [
+            { href: "/book", label: "Book a consultation" },
+            { href: "/catalogs", label: "Tile books 2026" },
+            { href: "/contact", label: "Contact" },
+            { href: "/login", label: "Trade portal" },
+        ],
+    },
+];
+
 export default function Footer() {
     return (
-        <footer className="bg-[#111111] text-zinc-400 border-t border-white/10 pt-16 sm:pt-24 pb-12 px-6">
-            <div className="max-w-7xl mx-auto grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-10 lg:gap-12 mb-16">
-                
-                {/* Brand & Partnership Col */}
-                <div className="sm:col-span-2 lg:col-span-2">
-                    <Link href="/" className="flex items-center gap-3 mb-6 group">
-                        <div className="relative w-8 h-8">
-                            <Image src="/logo_new.png" alt="Castile Logo" fill className="object-contain" />
-                        </div>
-                        <span className="text-2xl font-bold tracking-[0.2em] text-white uppercase font-serif">
-                            CASTILE
-                        </span>
-                    </Link>
-                    <p className="max-w-sm text-xs leading-relaxed text-zinc-400 font-light mb-6">
-                        Official US Architectural Partner for Roca Tiles and Dune Ceramics. Curating European master porcelains, grand sintered slabs, handcrafted zelliges, and bespoke luxury mosaics.
-                    </p>
-                    <div className="flex items-center gap-3">
-                        <span className="text-[9px] uppercase tracking-widest font-mono text-[#C5A880] border border-[#C5A880]/30 bg-[#C5A880]/10 px-3 py-1 rounded-full">
-                            Spain • Italy • USA
-                        </span>
-                        <span className="text-[9px] uppercase tracking-widest font-mono text-zinc-400 border border-white/10 bg-white/5 px-3 py-1 rounded-full">
-                            ANSI Certified
-                        </span>
+        <footer className="bg-charcoal text-white/70">
+            {/* Booking band */}
+            <div className="border-b border-white/10">
+                <div className="mx-auto max-w-[1400px] px-5 sm:px-8 py-16 sm:py-20 grid lg:grid-cols-[1.4fr_1fr] gap-10 items-end">
+                    <div>
+                        <p className="eyebrow !text-gold-light mb-5">Scan to book · Agenda tu cita</p>
+                        <h2 className="font-display text-white text-4xl sm:text-6xl leading-[1.02] font-medium">
+                            See the real pieces <em className="text-gold-light font-normal">before you decide.</em>
+                        </h2>
+                    </div>
+                    <div className="flex flex-col sm:flex-row lg:justify-end gap-3">
+                        <Link href="/book" className="btn-gold">Book a consultation</Link>
+                        <a href="tel:+17867814383" className="btn-outline-light">(786) 781-4383</a>
                     </div>
                 </div>
-
-                {/* Collections (Roca) */}
-                <div>
-                    <h3 className="text-white font-bold mb-5 uppercase tracking-[0.2em] text-xs font-mono text-[#C5A880]">
-                        Collections (Roca)
-                    </h3>
-                    <ul className="space-y-3 text-xs">
-                        <li><Link href="/products?brand=roca-tiles" className="hover:text-[#C5A880] transition-colors">All Roca Collections</Link></li>
-                        <li><Link href="/products?brand=roca-tiles&look=Marble" className="hover:text-[#C5A880] transition-colors">Calacata & Marble Looks</Link></li>
-                        <li><Link href="/products?brand=roca-tiles&look=Wood" className="hover:text-[#C5A880] transition-colors">Abbey & Scandi Timber</Link></li>
-                        <li><Link href="/products?brand=roca-tiles&look=Concrete" className="hover:text-[#C5A880] transition-colors">Abaco & Architectural Concrete</Link></li>
-                        <li><Link href="/products?category=20mm" className="hover:text-[#C5A880] transition-colors">20mm Outdoor Pavers</Link></li>
-                        <li><Link href="/products?category=xl-slabs" className="hover:text-[#C5A880] transition-colors">63"x126" Grand Slabs</Link></li>
-                    </ul>
-                </div>
-
-                {/* Luxury Accents (Dune) */}
-                <div>
-                    <h3 className="text-white font-bold mb-5 uppercase tracking-[0.2em] text-xs font-mono text-[#C5A880]">
-                        Luxury Accents (Dune)
-                    </h3>
-                    <ul className="space-y-3 text-xs">
-                        <li><Link href="/products?brand=dune" className="hover:text-[#C5A880] transition-colors">All Luxury Accents</Link></li>
-                        <li><Link href="/products?category=agadir" className="hover:text-[#C5A880] transition-colors">Agadir Artisan Zellige</Link></li>
-                        <li><Link href="/products?category=kit-kat" className="hover:text-[#C5A880] transition-colors">Kit-Kat Fluted Mosaics</Link></li>
-                        <li><Link href="/products?category=tabarca" className="hover:text-[#C5A880] transition-colors">Tabarca Mediterranean</Link></li>
-                        <li><Link href="/products?category=selene" className="hover:text-[#C5A880] transition-colors">Selene Onyx & Gold</Link></li>
-                        <li><Link href="/products?category=riad" className="hover:text-[#C5A880] transition-colors">Riad Moroccan Brick</Link></li>
-                    </ul>
-                </div>
-
-                {/* Architectural Catalogs */}
-                <div>
-                    <h3 className="text-white font-bold mb-5 uppercase tracking-[0.2em] text-xs font-mono">
-                        Publications
-                    </h3>
-                    <ul className="space-y-3 text-xs">
-                        <li><Link href="/catalogs" className="hover:text-white transition-colors text-[#C5A880] font-semibold">Interactive Lookbook</Link></li>
-                        <li>
-                            <a href="/catalogs/Castile_Architectural_Catalog_2026.pdf" download className="hover:text-white transition-colors flex items-center gap-1.5">
-                                <span>Tile Book 2026 (PDF)</span>
-                                <span className="text-[9px] bg-white/10 px-1.5 py-0.5 rounded text-zinc-300">27MB</span>
-                            </a>
-                        </li>
-                        <li><Link href="/products" className="hover:text-white transition-colors">Complete Marketplace</Link></li>
-                        <li><Link href="/login" className="hover:text-white transition-colors">Architect & Dealer Portal</Link></li>
-                    </ul>
-                </div>
-
             </div>
 
-            {/* Bottom Folio */}
-            <div className="max-w-7xl mx-auto text-xs text-zinc-500 flex flex-col sm:flex-row items-center justify-between border-t border-white/10 pt-8 gap-4 font-mono">
-                <p>&copy; {new Date().getFullYear()} Castile Architectural Surfaces. All rights reserved.</p>
-                <p className="text-[10px] tracking-wider uppercase">Engineered in Spain & Italy • Distributed Nationwide</p>
+            <div className="mx-auto max-w-[1400px] px-5 sm:px-8 py-16 grid grid-cols-2 lg:grid-cols-[1.6fr_1fr_1fr_1.2fr] gap-10">
+                <div className="col-span-2 lg:col-span-1">
+                    <Link href="/" className="flex items-center gap-3 text-white">
+                        <span className="relative block h-11 w-14"><Image src="/brand/castile-mark-light.png" alt="" fill sizes="56px" className="object-contain" /></span>
+                        <span className="font-caps text-2xl tracking-[0.18em] font-semibold">CASTILE</span>
+                    </Link>
+                    <p className="mt-6 max-w-sm text-sm leading-relaxed text-white/60">
+                        Porcelain tile for indoor &amp; outdoor living, keystone and coral stone.
+                        Authorized collections from Roca Tile USA, presented with the manufacturer&apos;s own photography.
+                    </p>
+                    <p className="mt-6 font-caps text-[10px] tracking-[0.36em] text-gold-light">Porcelain Tile · Keystone · Coral Stone</p>
+                </div>
+
+                {cols.map(c => (
+                    <div key={c.title}>
+                        <h3 className="font-caps text-[11px] tracking-[0.3em] text-white mb-5">{c.title}</h3>
+                        <ul className="space-y-3 text-sm">
+                            {c.links.map(l => (
+                                <li key={l.href}><Link href={l.href} className="hover:text-gold-light transition-colors">{l.label}</Link></li>
+                            ))}
+                        </ul>
+                    </div>
+                ))}
+
+                <div className="col-span-2 lg:col-span-1">
+                    <h3 className="font-caps text-[11px] tracking-[0.3em] text-white mb-5">Adrian Castilla</h3>
+                    <p className="text-xs uppercase tracking-[0.2em] text-gold-light mb-4">Flooring Sales Expert</p>
+                    <ul className="space-y-3 text-sm">
+                        <li><a href="tel:+17867814383" className="hover:text-gold-light transition-colors">(786) 781-4383</a></li>
+                        <li><a href="mailto:adrian@castileusa.com" className="hover:text-gold-light transition-colors">adrian@castileusa.com</a></li>
+                        <li className="text-white/50">Monday – Friday · By appointment</li>
+                    </ul>
+                </div>
+            </div>
+
+            <div className="border-t border-white/10">
+                <div className="mx-auto max-w-[1400px] px-5 sm:px-8 py-7 flex flex-col sm:flex-row gap-3 justify-between text-xs text-white/40">
+                    <p>&copy; {new Date().getFullYear()} Castile Architectural Surfaces. All rights reserved.</p>
+                    <p>Product photography courtesy of Roca Tile USA.</p>
+                </div>
             </div>
         </footer>
     );

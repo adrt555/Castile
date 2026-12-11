@@ -2,6 +2,8 @@ import { NextResponse } from 'next/server';
 import prisma from '../../../lib/prisma';
 import { sendNotificationEmail } from '../../../lib/mailer';
 
+const esc = (v: unknown) => String(v ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c] as string));
+
 export async function POST(req: Request) {
     try {
         const body = await req.json();
@@ -48,29 +50,29 @@ export async function POST(req: Request) {
                         <table style="width: 100%; border-collapse: collapse; font-size: 13px; margin: 20px 0;">
                             <tr style="background: #f9fafb;">
                                 <td style="padding: 10px; font-weight: bold; width: 30%; border: 1px solid #e5e7eb;">Name:</td>
-                                <td style="padding: 10px; border: 1px solid #e5e7eb;">${name}</td>
+                                <td style="padding: 10px; border: 1px solid #e5e7eb;">${esc(name)}</td>
                             </tr>
                             <tr>
                                 <td style="padding: 10px; font-weight: bold; border: 1px solid #e5e7eb;">Email:</td>
-                                <td style="padding: 10px; border: 1px solid #e5e7eb;"><a href="mailto:${email}" style="color: #d97706;">${email}</a></td>
+                                <td style="padding: 10px; border: 1px solid #e5e7eb;"><a href="mailto:${esc(email)}" style="color: #d97706;">${esc(email)}</a></td>
                             </tr>
                             <tr style="background: #f9fafb;">
                                 <td style="padding: 10px; font-weight: bold; border: 1px solid #e5e7eb;">Phone:</td>
-                                <td style="padding: 10px; border: 1px solid #e5e7eb;"><a href="tel:${phone || ''}" style="color: #111827;">${phone || 'N/A'}</a></td>
+                                <td style="padding: 10px; border: 1px solid #e5e7eb;"><a href="tel:${esc(phone || '')}" style="color: #111827;">${esc(phone || 'N/A')}</a></td>
                             </tr>
                             <tr>
                                 <td style="padding: 10px; font-weight: bold; border: 1px solid #e5e7eb;">Company / Firm:</td>
-                                <td style="padding: 10px; border: 1px solid #e5e7eb;">${company || 'N/A'}</td>
+                                <td style="padding: 10px; border: 1px solid #e5e7eb;">${esc(company || 'N/A')}</td>
                             </tr>
                             <tr style="background: #f9fafb;">
                                 <td style="padding: 10px; font-weight: bold; border: 1px solid #e5e7eb;">Project Type:</td>
-                                <td style="padding: 10px; border: 1px solid #e5e7eb;">${projectType || 'General Inquiry'}</td>
+                                <td style="padding: 10px; border: 1px solid #e5e7eb;">${esc(projectType || 'General Inquiry')}</td>
                             </tr>
                         </table>
 
                         <div style="background: #f9fafb; border: 1px solid #e5e7eb; border-radius: 6px; padding: 15px; margin: 20px 0;">
                             <p style="margin: 0 0 8px 0; font-weight: bold; font-size: 12px; text-transform: uppercase; color: #4b5563;">Message / Project Brief:</p>
-                            <p style="margin: 0; font-size: 14px; color: #111827; white-space: pre-wrap; line-height: 1.6;">${message}</p>
+                            <p style="margin: 0; font-size: 14px; color: #111827; white-space: pre-wrap; line-height: 1.6;">${esc(message).replace(/\n/g, '<br>')}</p>
                         </div>
 
                         <p style="font-size: 12px; color: #6b7280; margin-top: 20px;">

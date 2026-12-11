@@ -49,11 +49,16 @@ export async function GET(req: Request) {
     }
 }
 
+const esc = (v: unknown) => String(v ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c] as string));
+
 // POST: Request a new appointment
 export async function POST(req: Request) {
     try {
         const body = await req.json();
         const { name, email, phone, company, projectType, meetingType, date, timeSlot, notes } = body;
+        if (typeof date !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(date)) {
+            return NextResponse.json({ error: 'Invalid date' }, { status: 400 });
+        }
 
         if (!name || !email || !phone || !date || !timeSlot) {
             return NextResponse.json(
@@ -101,21 +106,23 @@ export async function POST(req: Request) {
         }
 
         // 4. Create appointment in database
-        const appointment = await prisma.appointment.create({
-            data: {
-                name,
-                email,
-                phone,
-                company: company || null,
-                projectType: projectType || 'Residential',
-                meetingType: meetingType || 'Showroom Consultation',
-                date,
-                timeSlot,
-                duration: 60,
-                status: 'Pending',
-                notes: notes || null,
-            },
-        });
+        const data = {
+            name,
+            email,
+            phone,
+            company: company || null,
+            projectType: projectType || 'Residential',
+            meetingType: meetingType || 'Showroom Consultation',
+            date,
+            timeSlot,
+            duration: 60,
+            status: 'Pending',
+            notes: notes || null,
+        };
+        // A previously declined request keeps the (date, timeSlot) row: reuse it instead of failing the unique key
+        const appointment = existing
+            ? await prisma.appointment.update({ where: { id: existing.id }, data })
+            : await prisma.appointment.create({ data });
 
         // 5. Send notification email to Adrian@castileusa.com
         const emailHtml = `
@@ -138,35 +145,35 @@ export async function POST(req: Request) {
                         <table style="width: 100%; border-collapse: collapse; font-size: 13px; margin: 20px 0;">
                             <tr style="background: #f9fafb;">
                                 <td style="padding: 10px; font-weight: bold; width: 35%; border: 1px solid #e5e7eb;">Client Name:</td>
-                                <td style="padding: 10px; border: 1px solid #e5e7eb;">${name}</td>
+                                <td style="padding: 10px; border: 1px solid #e5e7eb;">${esc(name)}</td>
                             </tr>
                             <tr>
                                 <td style="padding: 10px; font-weight: bold; border: 1px solid #e5e7eb;">Email:</td>
-                                <td style="padding: 10px; border: 1px solid #e5e7eb;"><a href="mailto:${email}" style="color: #d97706;">${email}</a></td>
+                                <td style="padding: 10px; border: 1px solid #e5e7eb;"><a href="mailto:${esc(email)}" style="color: #d97706;">${esc(email)}</a></td>
                             </tr>
                             <tr style="background: #f9fafb;">
                                 <td style="padding: 10px; font-weight: bold; border: 1px solid #e5e7eb;">Phone:</td>
-                                <td style="padding: 10px; border: 1px solid #e5e7eb;"><a href="tel:${phone}" style="color: #111827;">${phone}</a></td>
+                                <td style="padding: 10px; border: 1px solid #e5e7eb;"><a href="tel:${esc(phone)}" style="color: #111827;">${esc(phone)}</a></td>
                             </tr>
                             <tr>
                                 <td style="padding: 10px; font-weight: bold; border: 1px solid #e5e7eb;">Company / Firm:</td>
-                                <td style="padding: 10px; border: 1px solid #e5e7eb;">${company || 'N/A'}</td>
+                                <td style="padding: 10px; border: 1px solid #e5e7eb;">${esc(company || 'N/A')}</td>
                             </tr>
                             <tr style="background: #f9fafb;">
                                 <td style="padding: 10px; font-weight: bold; border: 1px solid #e5e7eb;">Project Type:</td>
-                                <td style="padding: 10px; border: 1px solid #e5e7eb;">${projectType || 'Standard'}</td>
+                                <td style="padding: 10px; border: 1px solid #e5e7eb;">${esc(projectType || 'Standard')}</td>
                             </tr>
                             <tr>
                                 <td style="padding: 10px; font-weight: bold; border: 1px solid #e5e7eb;">Consultation Format:</td>
-                                <td style="padding: 10px; border: 1px solid #e5e7eb; font-weight: bold; color: #111827;">${meetingType || 'Showroom Consultation'}</td>
+                                <td style="padding: 10px; border: 1px solid #e5e7eb; font-weight: bold; color: #111827;">${esc(meetingType || 'Showroom Consultation')}</td>
                             </tr>
                             <tr style="background: #fffbeb;">
                                 <td style="padding: 10px; font-weight: bold; border: 1px solid #fde68a; color: #b45309;">Requested Date:</td>
-                                <td style="padding: 10px; border: 1px solid #fde68a; font-weight: bold; color: #b45309; font-size: 14px;">${date}</td>
+                                <td style="padding: 10px; border: 1px solid #fde68a; font-weight: bold; color: #b45309; font-size: 14px;">${esc(date)}</td>
                             </tr>
                             <tr style="background: #fffbeb;">
                                 <td style="padding: 10px; font-weight: bold; border: 1px solid #fde68a; color: #b45309;">Requested Time:</td>
-                                <td style="padding: 10px; border: 1px solid #fde68a; font-weight: bold; color: #b45309; font-size: 14px;">${timeSlot} (Duration: 1 Hour)</td>
+                                <td style="padding: 10px; border: 1px solid #fde68a; font-weight: bold; color: #b45309; font-size: 14px;">${esc(timeSlot)} (Duration: 1 Hour)</td>
                             </tr>
                             <tr>
                                 <td style="padding: 10px; font-weight: bold; border: 1px solid #e5e7eb;">Status:</td>
@@ -175,7 +182,7 @@ export async function POST(req: Request) {
                             ${notes ? `
                             <tr style="background: #f9fafb;">
                                 <td style="padding: 10px; font-weight: bold; border: 1px solid #e5e7eb;">Project Notes:</td>
-                                <td style="padding: 10px; border: 1px solid #e5e7eb;">${notes}</td>
+                                <td style="padding: 10px; border: 1px solid #e5e7eb;">${esc(notes).replace(/\n/g, '<br>')}</td>
                             </tr>
                             ` : ''}
                         </table>
@@ -193,7 +200,7 @@ export async function POST(req: Request) {
         `;
 
         await sendNotificationEmail({
-            subject: `[New Appointment Request] ${name} — ${date} at ${timeSlot} (1 Hour)`,
+            subject: `[New Appointment Request] ${String(name).slice(0, 80)} — ${date} at ${timeSlot} (1 Hour)`,
             html: emailHtml,
             replyTo: email,
         });

@@ -10,12 +10,14 @@ export default function StoreLayout({
 }>) {
     return (
         <CartProvider>
-            <Navbar />
-            <main className="flex-grow">
-                {children}
-            </main>
-            <CartDrawer />
-            <Footer />
+            <div className="store-theme flex flex-col min-h-screen">
+                <Navbar />
+                <main className="flex-grow">
+                    {children}
+                </main>
+                <CartDrawer />
+                <Footer />
+            </div>
         </CartProvider>
     );
 }

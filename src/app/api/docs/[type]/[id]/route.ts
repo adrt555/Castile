@@ -1,5 +1,5 @@
 import { NextResponse } from 'next/server';
-import { allProducts } from '../../../../data/products';
+import { getProduct } from '../../../../data/products';
 import extractedProducts from '../../../../data/extracted_products.json';
 
 export async function GET(
@@ -9,24 +9,22 @@ export async function GET(
     const { type, id } = await params;
 
     // Find product by id or collectionId or name
-    const product = allProducts.find(
-        p => p.id === id || p.collectionId === id || p.name.toLowerCase() === id.toLowerCase()
-    );
+    const product = getProduct(id);
 
     if (!product) {
         return new NextResponse('Collection not found', { status: 404 });
     }
 
     const collectionSkus = (extractedProducts as any[]).filter(
-        item => item.collection === product.name
+        item => product.priceCollections.includes(item.collection)
     );
 
     const collectionName = product.name;
     const category = product.category || 'Porcelain';
-    const brand = product.brand === 'dune' ? 'Dune Ceramics' : 'Roca Tile USA';
+    const brand = 'Roca Tile USA';
     const isPolishedOrWall = product.finish?.includes('Polished') || category.toLowerCase().includes('wall');
-    const dcof = isPolishedOrWall ? '≥ 0.42 (Matte) / N/A (Polished/Wall)' : '≥ 0.42 (ANSI A137.1 / A326.3)';
-    const thickness = collectionName.toUpperCase() === 'PAVERS' || collectionName.toUpperCase() === '20MM' ? '20 mm' : '9 mm';
+    const dcof = product.dcof ? `${product.dcof} (per Roca Tile USA)` : isPolishedOrWall ? '≥ 0.42 (Matte) / N/A (Polished/Wall)' : '≥ 0.42 (ANSI A137.1 / A326.3)';
+    const thickness = product.thickness || (collectionName.toUpperCase() === 'PAVERS' || collectionName.toUpperCase() === '20MM' ? '20 mm' : '9 mm');
     const facesCount = collectionSkus.some(s => s.size?.includes('12X24')) ? '24 Faces (12"x24") / 8 Faces (24"x48")' : '6 to 12 Unique Faces';
 
     let docTitle = 'Technical Data Sheet';

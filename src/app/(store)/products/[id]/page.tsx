@@ -1,37 +1,31 @@
+import type { Metadata } from "next";
 import { notFound } from "next/navigation";
-import { allProducts } from "../../../data/products";
-import rawData from "../../../data/extracted_products.json";
-import projectDataRaw from "../../../data/collection_projects.json";
-import ProductShowcaseClient from "./ProductShowcaseClient";
+import { allProducts, getProduct } from "../../../data/products";
+import ProductClient from "./ProductClient";
+
+export function generateStaticParams() {
+    return allProducts.map(p => ({ id: p.id }));
+}
+
+export async function generateMetadata({ params }: { params: Promise<{ id: string }> }): Promise<Metadata> {
+    const { id } = await params;
+    const p = getProduct(id);
+    if (!p) return { title: "Collection not found | Castile" };
+    return {
+        title: `${p.name} — ${p.category} | Castile`,
+        description: `${p.description.slice(0, 150)}`,
+        openGraph: { images: [p.image] },
+    };
+}
 
 export default async function ProductDetails({ params }: { params: Promise<{ id: string }> }) {
     const { id } = await params;
-    const product = allProducts.find(p => p.id === id);
+    const product = getProduct(id);
+    if (!product) notFound();
 
-    if (!product) {
-        notFound();
-    }
+    const related = allProducts
+        .filter(p => p.id !== product.id && p.look === product.look)
+        .slice(0, 3);
 
-    // Related products
-    const relatedProducts = allProducts.filter(p => p.id !== id && p.brand === product.brand).slice(0, 3);
-    if (relatedProducts.length < 3) {
-        const others = allProducts.filter(p => p.id !== id && !relatedProducts.includes(p)).slice(0, 3 - relatedProducts.length);
-        relatedProducts.push(...others);
-    }
-
-    // Get exact variation SKUs from the raw extraction data for this collection
-    const collectionSkus = rawData.filter((item: any) => item.collection === product.name);
-
-    // Get lifestyle / ambiance roomscene images
-    const collectionSlug = product.collectionId;
-    const projectImages = (projectDataRaw as Record<string, string[]>)[collectionSlug] || [];
-
-    return (
-        <ProductShowcaseClient
-            product={product}
-            variants={collectionSkus}
-            projectImages={projectImages}
-            relatedProducts={relatedProducts}
-        />
-    );
+    return <ProductClient product={product} related={related} />;
 }

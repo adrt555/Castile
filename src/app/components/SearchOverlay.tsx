@@ -95,9 +95,9 @@ export default function SearchOverlay({ isOpen, onClose }: SearchOverlayProps) {
         (item: SearchItem) => {
             onClose();
             if (item.type === "product") {
-                router.push(`/products/${item.id}`);
+                router.push(`/products/${item.slug}`);
             } else {
-                router.push(`/products?category=${item.slug}`);
+                router.push(`/products/${item.slug}`);
             }
         },
         [onClose, router]
