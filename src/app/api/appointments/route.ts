@@ -1,6 +1,6 @@
 import { NextResponse } from 'next/server';
 import prisma from '../../../lib/prisma';
-import { sendNotificationEmail } from '../../../lib/mailer';
+import { sendAdminRequest, sendClientReceived } from '../../../lib/appointmentEmails';
 
 // Valid 1-hour appointment slots from 9am to 4pm
 export const VALID_SLOTS = [
@@ -49,7 +49,6 @@ export async function GET(req: Request) {
     }
 }
 
-const esc = (v: unknown) => String(v ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c] as string));
 
 // POST: Request a new appointment
 export async function POST(req: Request) {
@@ -65,6 +64,10 @@ export async function POST(req: Request) {
                 { error: 'Name, email, phone, date, and time slot are required' },
                 { status: 400 }
             );
+        }
+
+        if (typeof email !== 'string' || !/^[^\s@]{1,64}@[^\s@]{1,190}\.[^\s@]{2,}$/.test(email) || String(name).length > 120 || String(phone).length > 40 || String(notes || '').length > 3000) {
+            return NextResponse.json({ error: 'Please check your name, email and phone.' }, { status: 400 });
         }
 
         // 1. Verify date is Monday - Friday
@@ -124,86 +127,8 @@ export async function POST(req: Request) {
             ? await prisma.appointment.update({ where: { id: existing.id }, data })
             : await prisma.appointment.create({ data });
 
-        // 5. Send notification email to Adrian@castileusa.com
-        const emailHtml = `
-            <div style="font-family: Arial, sans-serif; background-color: #f4f4f4; padding: 25px;">
-                <div style="max-width: 600px; background: #ffffff; margin: 0 auto; border-radius: 8px; border: 1px solid #e0e0e0; overflow: hidden;">
-                    <div style="background: #111111; color: #ffffff; padding: 20px 25px; border-bottom: 3px solid #d97706;">
-                        <h2 style="margin: 0; font-size: 18px; letter-spacing: 2px; text-transform: uppercase; color: #ffffff;">
-                            CASTILE SURFACES
-                        </h2>
-                        <p style="margin: 4px 0 0 0; font-size: 12px; color: #d97706; font-weight: bold; text-transform: uppercase; letter-spacing: 1px;">
-                            New Appointment Consultation Request (1 Hour)
-                        </p>
-                    </div>
-
-                    <div style="padding: 25px;">
-                        <p style="font-size: 14px; color: #333333; line-height: 1.5; margin-top: 0;">
-                            A new client has requested a 1-hour architectural consultation. This appointment requires your confirmation.
-                        </p>
-
-                        <table style="width: 100%; border-collapse: collapse; font-size: 13px; margin: 20px 0;">
-                            <tr style="background: #f9fafb;">
-                                <td style="padding: 10px; font-weight: bold; width: 35%; border: 1px solid #e5e7eb;">Client Name:</td>
-                                <td style="padding: 10px; border: 1px solid #e5e7eb;">${esc(name)}</td>
-                            </tr>
-                            <tr>
-                                <td style="padding: 10px; font-weight: bold; border: 1px solid #e5e7eb;">Email:</td>
-                                <td style="padding: 10px; border: 1px solid #e5e7eb;"><a href="mailto:${esc(email)}" style="color: #d97706;">${esc(email)}</a></td>
-                            </tr>
-                            <tr style="background: #f9fafb;">
-                                <td style="padding: 10px; font-weight: bold; border: 1px solid #e5e7eb;">Phone:</td>
-                                <td style="padding: 10px; border: 1px solid #e5e7eb;"><a href="tel:${esc(phone)}" style="color: #111827;">${esc(phone)}</a></td>
-                            </tr>
-                            <tr>
-                                <td style="padding: 10px; font-weight: bold; border: 1px solid #e5e7eb;">Company / Firm:</td>
-                                <td style="padding: 10px; border: 1px solid #e5e7eb;">${esc(company || 'N/A')}</td>
-                            </tr>
-                            <tr style="background: #f9fafb;">
-                                <td style="padding: 10px; font-weight: bold; border: 1px solid #e5e7eb;">Project Type:</td>
-                                <td style="padding: 10px; border: 1px solid #e5e7eb;">${esc(projectType || 'Standard')}</td>
-                            </tr>
-                            <tr>
-                                <td style="padding: 10px; font-weight: bold; border: 1px solid #e5e7eb;">Consultation Format:</td>
-                                <td style="padding: 10px; border: 1px solid #e5e7eb; font-weight: bold; color: #111827;">${esc(meetingType || 'Showroom Consultation')}</td>
-                            </tr>
-                            <tr style="background: #fffbeb;">
-                                <td style="padding: 10px; font-weight: bold; border: 1px solid #fde68a; color: #b45309;">Requested Date:</td>
-                                <td style="padding: 10px; border: 1px solid #fde68a; font-weight: bold; color: #b45309; font-size: 14px;">${esc(date)}</td>
-                            </tr>
-                            <tr style="background: #fffbeb;">
-                                <td style="padding: 10px; font-weight: bold; border: 1px solid #fde68a; color: #b45309;">Requested Time:</td>
-                                <td style="padding: 10px; border: 1px solid #fde68a; font-weight: bold; color: #b45309; font-size: 14px;">${esc(timeSlot)} (Duration: 1 Hour)</td>
-                            </tr>
-                            <tr>
-                                <td style="padding: 10px; font-weight: bold; border: 1px solid #e5e7eb;">Status:</td>
-                                <td style="padding: 10px; border: 1px solid #e5e7eb; color: #d97706; font-weight: bold;">Pending Confirmation</td>
-                            </tr>
-                            ${notes ? `
-                            <tr style="background: #f9fafb;">
-                                <td style="padding: 10px; font-weight: bold; border: 1px solid #e5e7eb;">Project Notes:</td>
-                                <td style="padding: 10px; border: 1px solid #e5e7eb;">${esc(notes).replace(/\n/g, '<br>')}</td>
-                            </tr>
-                            ` : ''}
-                        </table>
-
-                        <p style="font-size: 12px; color: #6b7280; margin-top: 20px;">
-                            Appointment ID: <code>${appointment.id}</code>
-                        </p>
-                    </div>
-
-                    <div style="background: #f3f4f6; padding: 12px 25px; text-align: center; font-size: 11px; color: #9ca3af;">
-                        Castile Architectural Surfaces • Appointment Dispatch
-                    </div>
-                </div>
-            </div>
-        `;
-
-        await sendNotificationEmail({
-            subject: `[New Appointment Request] ${String(name).slice(0, 80)} — ${date} at ${timeSlot} (1 Hour)`,
-            html: emailHtml,
-            replyTo: email,
-        });
+        // 5. Emails: alert to Adrian (with Confirm / Decline) + "request received" to the client
+        await Promise.all([sendAdminRequest(appointment), sendClientReceived(appointment)]);
 
         return NextResponse.json({
             success: true,
