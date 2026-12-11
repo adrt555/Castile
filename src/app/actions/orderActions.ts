@@ -20,13 +20,47 @@ export async function getOrders() {
 
 export async function getOrderById(id: string) {
     try {
-        return await prisma.order.findUnique({
-            where: { id },
+        if (!id) return null;
+        const cleanId = id.trim().replace(/^#/, '');
+
+        // 1. Try finding by direct UUID
+        let order = await prisma.order.findUnique({
+            where: { id: cleanId },
             include: {
                 client: true,
                 items: true
             }
         });
+        if (order) return order;
+
+        // 2. Try finding by numeric orderNumber (e.g. "0005" -> 5)
+        const parsedNum = parseInt(cleanId, 10);
+        if (!isNaN(parsedNum)) {
+            order = await prisma.order.findUnique({
+                where: { orderNumber: parsedNum },
+                include: {
+                    client: true,
+                    items: true
+                }
+            });
+            if (order) return order;
+        }
+
+        // 3. Try finding by partial ID prefix (e.g. first 8 chars of UUID)
+        if (cleanId.length >= 4) {
+            order = await prisma.order.findFirst({
+                where: {
+                    id: { startsWith: cleanId }
+                },
+                include: {
+                    client: true,
+                    items: true
+                }
+            });
+            if (order) return order;
+        }
+
+        return null;
     } catch (e) {
         console.error("DB Error in getOrderById:", e);
         return null;

@@ -73,3 +73,12 @@ output.log
 /src/generated/prisma
 
 .env*.local
+
+# scripts con credenciales (nunca subir)
+test_*.js
+create_admin.ts
+seed_admin.js
+setup_email.js
+prisma/schema.test.prisma
+git_*.txt
+

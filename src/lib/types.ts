@@ -16,6 +16,27 @@ export interface Client {
     commissionCredits: number;
 }
 
+export function isPlaceholderEmail(email?: string | null): boolean {
+    if (!email) return true;
+    const lower = email.trim().toLowerCase();
+    return (
+        lower.endsWith("@noemail.castileusa.com") ||
+        lower.endsWith("@internal.castileusa.com") ||
+        lower.endsWith("@placeholder.castileusa.com") ||
+        lower.startsWith("client_") ||
+        /^client\d+@castileusa\.com$/.test(lower)
+    );
+}
+
+export function formatClientEmail(email?: string | null): string {
+    if (!email || isPlaceholderEmail(email)) return "";
+    return email.trim();
+}
+
+export function generatePlaceholderEmail(): string {
+    return `client_${Date.now()}_${Math.random().toString(36).substring(2, 8)}@noemail.castileusa.com`;
+}
+
 export interface OrderItem {
     id: string;
     productId: string;

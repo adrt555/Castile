@@ -914,15 +914,16 @@ export default function KitchenSalesPage() {
             {/* HIGH-END PRINT-ONLY CLIENT ESTIMATE TEMPLATE */}
             {selectedQuote && (
                 <div id="print-template" className="hidden print:block bg-white text-zinc-900 font-sans">
-                    <div className="space-y-8">
+                    <div className="space-y-5">
                         {/* Print Header */}
-                        <div className="flex justify-between items-start pb-6 border-b-2 border-orange-600">
+                        <div className="flex justify-between items-start pb-4 border-b-2 border-orange-600">
                             <div className="flex flex-col items-start">
-                                <img src="/castile_logo_new.png" alt="Castile Logo" className="h-32 w-auto object-contain" />
+                                <img src="/castile_logo_new.png" alt="Castile Logo" className="h-20 w-auto object-contain mb-1" />
+                                <p className="text-xs font-semibold text-zinc-600">Sales Rep: <span className="font-bold text-zinc-900">Adrian Castilla</span></p>
                             </div>
                             <div className="text-right">
                                 <h1 className="text-3xl font-black text-zinc-900 uppercase tracking-tight">Estimate</h1>
-                                <div className="mt-4 grid grid-cols-2 gap-x-6 gap-y-2 text-sm">
+                                <div className="mt-2 grid grid-cols-2 gap-x-4 gap-y-1 text-sm">
                                     <span className="text-zinc-500 font-semibold text-right">Date:</span>
                                     <span className="font-bold text-zinc-900">{new Date(selectedQuote.createdAt).toLocaleDateString()}</span>
                                     <span className="text-zinc-500 font-semibold text-right">Quote #:</span>
@@ -934,49 +935,56 @@ export default function KitchenSalesPage() {
                         </div>
 
                         {/* Client details & project info */}
-                        <div className="grid grid-cols-2 gap-8 text-sm break-inside-avoid">
-                            <div className="bg-zinc-50 p-5 rounded-xl border border-zinc-200">
-                                <h3 className="font-bold text-orange-700 uppercase tracking-widest mb-3 text-xs border-b border-orange-200 pb-2">Billed To</h3>
-                                <p className="font-black text-zinc-900 text-base mb-1">{selectedQuote.clientName}</p>
+                        <div className="grid grid-cols-2 gap-6 text-sm">
+                            <div className="bg-zinc-50 p-4 rounded-xl border border-zinc-200">
+                                <h3 className="font-bold text-orange-700 uppercase tracking-widest mb-2 text-xs border-b border-orange-200 pb-1.5">Billed To</h3>
+                                <p className="font-black text-zinc-900 text-base mb-0.5">{selectedQuote.clientName}</p>
                                 {selectedQuote.clientPhone && <p className="text-zinc-700">{selectedQuote.clientPhone}</p>}
                                 {selectedQuote.clientEmail && <p className="text-zinc-700">{selectedQuote.clientEmail}</p>}
                             </div>
-                            <div className="bg-zinc-50 p-5 rounded-xl border border-zinc-200">
-                                <h3 className="font-bold text-orange-700 uppercase tracking-widest mb-3 text-xs border-b border-orange-200 pb-2">Project Details</h3>
-                                <p className="font-semibold text-zinc-900 mb-1">{selectedQuote.projectAddress}</p>
+                            <div className="bg-zinc-50 p-4 rounded-xl border border-zinc-200">
+                                <h3 className="font-bold text-orange-700 uppercase tracking-widest mb-2 text-xs border-b border-orange-200 pb-1.5">Project Details</h3>
+                                <p className="font-semibold text-zinc-900 mb-0.5">{selectedQuote.projectAddress}</p>
                                 {selectedQuote.style && <p className="text-zinc-700">Style: <span className="font-semibold">{selectedQuote.style}</span></p>}
-                                <p className="text-zinc-700 mt-0.5">Sales Rep: <span className="font-semibold">{selectedQuote.salesRep || "Adrian"}</span></p>
                             </div>
                         </div>
 
+                        {/* Special Notes block placed FIRST */}
+                        {selectedQuote.notes && (
+                            <div className="border border-amber-300 bg-amber-50/70 rounded-xl p-4 text-xs text-zinc-900">
+                                <h4 className="font-bold uppercase tracking-widest text-amber-800 mb-1.5 text-xs">Special Notes & Specifications</h4>
+                                <p className="whitespace-pre-line leading-relaxed font-medium text-zinc-800">{selectedQuote.notes}</p>
+                            </div>
+                        )}
+
                         {/* Line items grouped room by room */}
-                        <div className="space-y-8">
+                        <div className="space-y-5">
                             {AREA_OPTIONS.map(areaName => {
                                 const areaItems = selectedQuote.items.filter((item: any) => (item.area || "Kitchen") === areaName);
                                 if (areaItems.length === 0) return null;
                                 return (
-                                    <div key={areaName} className="space-y-3 break-inside-avoid">
-                                        <h3 className="text-sm font-black uppercase tracking-widest text-white bg-zinc-800 px-4 py-2 rounded-t-lg">
+                                    <div key={areaName} className="space-y-2">
+                                        <h3 className="text-xs font-black uppercase tracking-widest text-white bg-zinc-800 px-3 py-1.5 rounded-t-lg">
                                             {areaName}
                                         </h3>
-                                        <table className="w-full text-left text-sm border-x border-b border-zinc-200 rounded-b-lg overflow-hidden">
+                                        <table className="w-full text-left text-xs border-x border-b border-zinc-200 rounded-b-lg overflow-hidden">
                                             <thead className="bg-zinc-100">
                                                 <tr className="text-zinc-500 font-bold">
-                                                    <th className="py-3 px-4 w-28 uppercase text-xs tracking-wider">SKU</th>
-                                                    <th className="py-3 px-4 uppercase text-xs tracking-wider">Description</th>
-                                                    <th className="py-3 px-4 text-center w-16 uppercase text-xs tracking-wider">Qty</th>
-                                                    <th className="py-3 px-4 text-right w-28 uppercase text-xs tracking-wider">Price</th>
-                                                    <th className="py-3 px-4 text-right w-32 uppercase text-xs tracking-wider">Total</th>
+                                                    <th className="py-2 px-3 w-28 uppercase text-[11px] tracking-wider">SKU</th>
+                                                    <th className="py-2 px-3 uppercase text-[11px] tracking-wider">Description</th>
+                                                    <th className="py-2 px-3 text-center w-16 uppercase text-[11px] tracking-wider">Qty</th>
+                                                    <th className="py-2 px-3 text-right w-24 uppercase text-[11px] tracking-wider">Price</th>
+                                                    <th className="py-2 px-3 text-right w-28 uppercase text-[11px] tracking-wider">Total</th>
                                                 </tr>
                                             </thead>
                                             <tbody className="divide-y divide-zinc-200 bg-white">
                                                 {areaItems.map((item: any) => (
                                                     <tr key={item.id} className="text-zinc-900 break-inside-avoid">
-                                                        <td className="py-3 px-4 font-mono text-xs text-zinc-500">{item.sku}</td>
-                                                        <td className="py-3 px-4 font-semibold">{item.productName}</td>
-                                                        <td className="py-3 px-4 text-center">{item.quantity}</td>
-                                                        <td className="py-3 px-4 text-right">${item.unitPrice.toFixed(2)}</td>
-                                                        <td className="py-3 px-4 text-right font-black">${item.totalPrice.toLocaleString(undefined, { minimumFractionDigits: 2 })}</td>
+                                                        <td className="py-2 px-3 font-mono text-[11px] text-zinc-500">{item.sku}</td>
+                                                        <td className="py-2 px-3 font-semibold">{item.productName}</td>
+                                                        <td className="py-2 px-3 text-center">{item.quantity}</td>
+                                                        <td className="py-2 px-3 text-right">${item.unitPrice.toFixed(2)}</td>
+                                                        <td className="py-2 px-3 text-right font-black">${item.totalPrice.toLocaleString(undefined, { minimumFractionDigits: 2 })}</td>
                                                     </tr>
                                                 ))}
                                             </tbody>
@@ -986,42 +994,33 @@ export default function KitchenSalesPage() {
                             })}
                         </div>
 
-                        {/* Notes block in print layout */}
-                        {selectedQuote.notes && (
-                            <div className="border border-amber-200 bg-amber-50 rounded-xl p-5 text-sm text-zinc-900 break-inside-avoid">
-                                <h4 className="font-bold uppercase tracking-widest text-amber-800 mb-2 text-xs">Special Notes & Specifications</h4>
-                                <p className="whitespace-pre-line leading-relaxed font-medium">{selectedQuote.notes}</p>
-                            </div>
-                        )}
-
-                        {/* Final Block: Estimate Financial summary & Signature wrapped together */}
-                        <div className="break-inside-avoid pt-8">
-                            <div className="flex justify-between items-start gap-12">
-                                <div className="flex-1 text-xs text-zinc-500 leading-relaxed pr-8">
-                                    <h4 className="font-bold uppercase tracking-widest mb-3 text-zinc-700">Terms & Conditions</h4>
-                                    <ol className="list-decimal list-inside space-y-1.5">
+                        {/* Final Block: Estimate Financial summary & Terms */}
+                        <div className="break-inside-avoid pt-4">
+                            <div className="flex justify-between items-start gap-8">
+                                <div className="flex-1 text-xs text-zinc-600 leading-relaxed pr-4">
+                                    <h4 className="font-bold uppercase tracking-widest mb-2 text-zinc-700">Terms & Conditions</h4>
+                                    <ol className="list-decimal list-inside space-y-1">
                                         <li>Custom cabinetry and countertop materials require a 50% deposit before production begins.</li>
-                                        <li>Installation fees are estimates and subject to change based on final on-site measurements and conditions.</li>
                                     </ol>
                                 </div>
-                                <div className="bg-zinc-50 border border-zinc-200 rounded-xl p-5 space-y-3 w-80 shrink-0 text-sm text-zinc-700">
+                                <div className="bg-zinc-50 border border-zinc-200 rounded-xl p-4 space-y-2 w-72 shrink-0 text-xs text-zinc-700">
                                     <div className="flex justify-between"><span>Subtotal</span><span className="font-semibold">${selectedQuote.subtotal.toLocaleString(undefined, { minimumFractionDigits: 2 })}</span></div>
                                     {selectedQuote.discount ? <div className="flex justify-between text-emerald-600 font-bold"><span>Discount</span><span>-${selectedQuote.discount.toLocaleString(undefined, { minimumFractionDigits: 2 })}</span></div> : null}
                                     <div className="flex justify-between"><span>Installation Fee</span><span className="font-semibold">${selectedQuote.installationFee.toLocaleString(undefined, { minimumFractionDigits: 2 })}</span></div>
                                     <div className="flex justify-between"><span>Tax (7%)</span><span className="font-semibold">${selectedQuote.tax.toLocaleString(undefined, { minimumFractionDigits: 2 })}</span></div>
-                                    <div className="border-t border-zinc-300 pt-3 flex justify-between items-center font-black text-zinc-900 text-lg"><span>Total</span><span>${selectedQuote.total.toLocaleString(undefined, { minimumFractionDigits: 2 })}</span></div>
+                                    <div className="border-t border-zinc-300 pt-2 flex justify-between items-center font-black text-zinc-900 text-base"><span>Total</span><span>${selectedQuote.total.toLocaleString(undefined, { minimumFractionDigits: 2 })}</span></div>
                                 </div>
                             </div>
                             
                             {/* Signature Block */}
-                            <div className="mt-16 pt-8 border-t border-zinc-200 flex justify-between gap-12">
+                            <div className="mt-10 pt-6 border-t border-zinc-200 flex justify-between gap-12">
                                 <div className="flex-1">
-                                    <div className="border-b border-zinc-400 h-8 mb-2"></div>
-                                    <p className="text-xs text-zinc-500 font-semibold uppercase tracking-widest">Accepted By (Client Signature)</p>
+                                    <div className="border-b border-zinc-400 h-6 mb-1"></div>
+                                    <p className="text-[10px] text-zinc-500 font-semibold uppercase tracking-widest">Accepted By (Client Signature)</p>
                                 </div>
-                                <div className="w-48">
-                                    <div className="border-b border-zinc-400 h-8 mb-2"></div>
-                                    <p className="text-xs text-zinc-500 font-semibold uppercase tracking-widest text-center">Date</p>
+                                <div className="w-44">
+                                    <div className="border-b border-zinc-400 h-6 mb-1"></div>
+                                    <p className="text-[10px] text-zinc-500 font-semibold uppercase tracking-widest text-center">Date</p>
                                 </div>
                             </div>
                         </div>
@@ -1033,13 +1032,14 @@ export default function KitchenSalesPage() {
             <style jsx global>{`
                 @media print {
                     @page {
-                        size: auto;
-                        margin: 0mm;
+                        size: letter;
+                        margin: 15mm 12mm 15mm 12mm;
                     }
                     body {
                         background: white !important;
                         color: black !important;
-                        margin: 15mm !important;
+                        margin: 0 !important;
+                        padding: 0 !important;
                     }
                     header, aside, main > header, main > div > .print\:hidden, .print\:hidden, #active-drawer {
                         display: none !important;

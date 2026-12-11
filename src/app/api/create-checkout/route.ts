@@ -12,19 +12,31 @@ export async function POST(req: Request) {
     }
 
     const isPO = documentType === 'PURCHASE ORDER';
-    const redirectBase = process.env.NEXT_PUBLIC_BASE_URL || 'http://localhost:3000';
     
+    const origin = req.headers.get('origin') || req.headers.get('referer');
+    let redirectBase = process.env.NEXT_PUBLIC_BASE_URL;
+    if (!redirectBase || redirectBase.includes('localhost')) {
+      if (origin) {
+        try {
+          redirectBase = new URL(origin).origin;
+        } catch {}
+      }
+    }
+    if (!redirectBase || redirectBase.includes('localhost')) {
+      redirectBase = 'https://www.castileusa.com';
+    }
+    
+    const cleanQuoteId = encodeURIComponent(String(quoteId).trim());
     const successUrl = isPO 
-      ? `${redirectBase}/invoice/${quoteId}?success=true&session_id={CHECKOUT_SESSION_ID}&type=po`
-      : `${redirectBase}/invoice/${quoteId}?success=true&session_id={CHECKOUT_SESSION_ID}`;
+      ? `${redirectBase}/invoice/${cleanQuoteId}?success=true&session_id={CHECKOUT_SESSION_ID}&type=po`
+      : `${redirectBase}/invoice/${cleanQuoteId}?success=true&session_id={CHECKOUT_SESSION_ID}`;
       
     const cancelUrl = isPO
       ? `${redirectBase}/admin/purchase-orders?canceled=true`
-      : `${redirectBase}/admin/orders/${quoteId}?canceled=true`;
+      : `${redirectBase}/invoice/${cleanQuoteId}?canceled=true`;
 
-    // Create Checkout Session
+    // Create Checkout Session (Apple Pay, Google Pay, Link & Credit Cards automatically enabled)
     const session = await stripe.checkout.sessions.create({
-      payment_method_types: ['card'],
       line_items: [
         {
           price_data: {

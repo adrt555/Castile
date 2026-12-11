@@ -31,7 +31,8 @@ export default function EditOrderPage({ params }: { params: Promise<{ id: string
         discount: string, 
         discountType: '$' | '%',
         room: string,
-        unit: 'sqft' | 'PC'
+        unit: 'sqft' | 'PC',
+        imageUrl?: string
     }>>([]);
     const [discount, setDiscount] = useState<string>("0");
     const [globalDiscountType, setGlobalDiscountType] = useState<'$' | '%'>('$');
@@ -64,7 +65,10 @@ export default function EditOrderPage({ params }: { params: Promise<{ id: string
 
             if (existingOrder.items && existingOrder.items.length > 0) {
                 const mappedItems = existingOrder.items.map((item: any) => {
-                    const p = products.find(p => p.id === item.productId);
+                    const p = products.find(p => p.id === item.productId || p.sku === item.productId || p.name === item.productName);
+                    const rawImg = (p as any)?.image || (p as any)?.imageUrl || '';
+                    const safeSku = (p?.sku || item.sku || item.productId || "").replace(/[^a-zA-Z0-9_-]/g, "");
+                    const resolvedImg = (rawImg && rawImg !== '/products/placeholder.jpg') ? rawImg : (safeSku ? `/api/product-image/${safeSku}` : '');
                     return {
                         id: Math.random().toString(36).substr(2, 9),
                         productId: item.productId,
@@ -80,7 +84,8 @@ export default function EditOrderPage({ params }: { params: Promise<{ id: string
                         discount: "0",
                         discountType: '$',
                         room: item.room || 'General',
-                        unit: item.unit || 'sqft'
+                        unit: item.unit || 'sqft',
+                        imageUrl: resolvedImg
                     };
                 });
                 setEditableItems(mappedItems);
@@ -135,6 +140,9 @@ export default function EditOrderPage({ params }: { params: Promise<{ id: string
                     updated.boxesPerPallet = p.boxesPerPallet || 0;
                     updated.unitPrice = p.sellingPricePerSqft || 0;
                     updated.unit = p.unit || 'sqft';
+                    const rawImg = (p as any).image || (p as any).imageUrl || '';
+                    const safeSku = (p.sku || '').replace(/[^a-zA-Z0-9_-]/g, "");
+                    updated.imageUrl = (rawImg && rawImg !== '/products/placeholder.jpg') ? rawImg : (safeSku ? `/api/product-image/${safeSku}` : '');
                 }
             }
 
@@ -310,258 +318,294 @@ export default function EditOrderPage({ params }: { params: Promise<{ id: string
                     </div>
                     
                     <div className="p-6 space-y-8">
-                        {/* Group items by Room */}
-                        {Array.from(new Set(editableItems.map(i => i.room))).map((roomName) => (
-                            <div key={roomName} className="space-y-4">
-                                <div className="flex items-center gap-4">
-                                    <div className="h-px flex-1 bg-zinc-200"></div>
-                                    <div className="bg-zinc-100 px-3 py-1 rounded-full border border-zinc-200">
-                                        <span className="text-[10px] font-black uppercase tracking-widest text-zinc-500">Room: {roomName}</span>
+                        <datalist id="room-suggestions-list-edit">
+                            <option value="Main Floor" />
+                            <option value="Bathroom" />
+                            <option value="Bathroom 1" />
+                            <option value="Bathroom 2" />
+                            <option value="Bathroom 3" />
+                            <option value="Master Bathroom" />
+                            <option value="Guest Bathroom" />
+                            <option value="Powder Room" />
+                            <option value="Powder" />
+                            <option value="Laundry" />
+                            <option value="Cabana" />
+                            <option value="Kitchen" />
+                            <option value="Outdoor / Patio" />
+                            {Array.from(new Set(editableItems.map(i => i.room).filter(Boolean))).map((r) => (
+                                <option key={r} value={r} />
+                            ))}
+                        </datalist>
+
+                        {/* Line Items List */}
+                        {editableItems.map((item, index) => (
+                            <div key={item.id} className="bg-zinc-50 border border-zinc-200 rounded-xl p-4 space-y-3 relative group">
+                                {/* Top Bar: Item #, Area/Room Input + Presets, and Unit Toggle */}
+                                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-3 border-b border-zinc-200/80">
+                                    <div className="flex items-center gap-2 flex-1 flex-wrap">
+                                        <span className="text-xs font-black text-zinc-400 bg-zinc-200/70 px-2 py-0.5 rounded">
+                                            #{index + 1}
+                                        </span>
+                                        <span className="text-xs font-bold uppercase tracking-wider text-zinc-500 whitespace-nowrap">
+                                            🏷️ Area / Room:
+                                        </span>
+                                        <input 
+                                            type="text"
+                                            list="room-suggestions-list-edit"
+                                            value={item.room || ''}
+                                            onChange={(e) => handleEItemChange(item.id, 'room', e.target.value)}
+                                            className="w-48 bg-white border border-zinc-300 text-zinc-900 text-xs font-bold rounded-lg px-2.5 py-1 outline-none focus:ring-2 focus:ring-amber-500 focus:border-amber-500"
+                                            placeholder="e.g. Bathroom 1, Main Floor..."
+                                        />
+                                        {/* Quick Area Preset Buttons */}
+                                        <div className="flex flex-wrap gap-1">
+                                            {['Main Floor', 'Bathroom 1', 'Bathroom 2', 'Powder', 'Laundry', 'Cabana', 'Kitchen'].map((preset) => (
+                                                <button
+                                                    key={preset}
+                                                    type="button"
+                                                    onClick={() => handleEItemChange(item.id, 'room', preset)}
+                                                    className={`text-[9px] font-bold px-2 py-0.5 rounded border transition-colors ${
+                                                        (item.room || '').toLowerCase() === preset.toLowerCase()
+                                                            ? 'bg-amber-500 text-white border-amber-500 shadow-xs'
+                                                            : 'bg-white hover:bg-zinc-100 text-zinc-600 border-zinc-200'
+                                                    }`}
+                                                >
+                                                    {preset}
+                                                </button>
+                                            ))}
+                                        </div>
                                     </div>
-                                    <div className="h-px flex-1 bg-zinc-200"></div>
+
+                                    <div className="flex items-center gap-3 self-end sm:self-auto">
+                                        <div className="flex items-center gap-1.5">
+                                            <span className="text-[10px] font-bold uppercase tracking-wide text-zinc-400">Unit:</span>
+                                            <div className="flex bg-white border border-zinc-200 rounded-lg overflow-hidden">
+                                                <button 
+                                                    type="button"
+                                                    onClick={() => handleEItemChange(item.id, 'unit', 'sqft')}
+                                                    className={`px-2.5 py-1 text-[10px] font-bold transition-colors ${item.unit === 'sqft' ? 'bg-amber-500 text-white' : 'text-zinc-600 hover:bg-zinc-50'}`}
+                                                >SQFT</button>
+                                                <button 
+                                                    type="button"
+                                                    onClick={() => handleEItemChange(item.id, 'unit', 'PC')}
+                                                    className={`px-2.5 py-1 text-[10px] font-bold transition-colors ${item.unit === 'PC' ? 'bg-amber-500 text-white' : 'text-zinc-600 hover:bg-zinc-50'}`}
+                                                >PC</button>
+                                            </div>
+                                        </div>
+
+                                        {editableItems.length > 1 && (
+                                            <button
+                                                type="button"
+                                                onClick={() => handleRemoveEItem(item.id)}
+                                                className="text-red-400 hover:text-red-600 p-1 rounded-md hover:bg-red-50 text-xs font-bold transition-colors"
+                                                title="Remove Item"
+                                            >
+                                                ✕
+                                            </button>
+                                        )}
+                                    </div>
                                 </div>
-                                
-                                {editableItems.filter(i => i.room === roomName).map((item) => (
-                                    <div key={item.id} className="bg-zinc-50 border border-zinc-200 rounded-xl p-4 flex flex-nowrap gap-3 items-start relative group">
-                                        {/* Product selector — split SKU / Description */}
-                                        <div className="flex-1 min-w-[300px]">
-                                            <div className="flex gap-2 mb-1.5">
-                                                <div className="flex-1">
-                                                    <label className="block text-[10px] font-bold uppercase tracking-wide text-zinc-400 mb-1">Room/Area</label>
-                                                    <select 
-                                                        value={item.room}
-                                                        onChange={(e) => handleEItemChange(item.id, 'room', e.target.value)}
-                                                        className="w-full bg-white border border-zinc-200 text-zinc-900 text-[11px] font-bold rounded-lg px-2 py-1 outline-none focus:ring-1 focus:ring-amber-500"
-                                                    >
-                                                        <option value="General">Select Area...</option>
-                                                        <option value="main floor">main floor</option>
-                                                        <option value="Bathroom">Bathroom</option>
-                                                        <option value="Powder">Powder</option>
-                                                        <option value="Laundry">Laundry</option>
-                                                        <option value="Cabana">Cabana</option>
-                                                        <option value="Other">Other...</option>
-                                                    </select>
-                                                    {item.room === 'Other' && (
-                                                        <input 
-                                                            type="text"
-                                                            onChange={(e) => handleEItemChange(item.id, 'room', e.target.value)}
-                                                            className="mt-1 w-full bg-white border border-zinc-200 text-zinc-900 text-[11px] font-bold rounded-lg px-2 py-1 outline-none focus:ring-1 focus:ring-amber-500"
-                                                            placeholder="Type custom area..."
-                                                            autoFocus
-                                                        />
-                                                    )}
-                                                </div>
-                                                <div>
-                                                    <label className="block text-[10px] font-bold uppercase tracking-wide text-zinc-400 mb-1">Unit</label>
-                                                    <div className="flex bg-white border border-zinc-200 rounded-lg overflow-hidden">
-                                                        <button 
-                                                            type="button"
-                                                            onClick={() => handleEItemChange(item.id, 'unit', 'sqft')}
-                                                            className={`px-2 py-1 text-[10px] font-bold ${item.unit === 'sqft' ? 'bg-amber-500 text-white' : 'text-zinc-500 hover:bg-zinc-50'}`}
-                                                        >SQFT</button>
-                                                        <button 
-                                                            type="button"
-                                                            onClick={() => handleEItemChange(item.id, 'unit', 'PC')}
-                                                            className={`px-2 py-1 text-[10px] font-bold ${item.unit === 'PC' ? 'bg-amber-500 text-white' : 'text-zinc-500 hover:bg-zinc-50'}`}
-                                                        >PC</button>
-                                                    </div>
-                                                </div>
-                                            </div>
 
-                                            <label className="block text-xs font-bold uppercase tracking-wide text-zinc-500 mb-1.5">SKU / Description</label>
-                                            {/* Searchable SKU combobox */}
-                                            <div className="relative">
-                                                <input
-                                                    type="text"
-                                                    placeholder="Search SKU or product name…"
-                                                    value={skuSearchMap[item.id]?.query ?? item.sku}
-                                                    onChange={(e) => setSkuSearchMap(prev => ({
-                                                        ...prev,
-                                                        [item.id]: { query: e.target.value, open: true }
-                                                    }))}
-                                                    onFocus={() => setSkuSearchMap(prev => ({
-                                                        ...prev,
-                                                        [item.id]: { query: prev[item.id]?.query ?? '', open: true }
-                                                    }))}
-                                                    className="w-full bg-white border border-zinc-300 text-zinc-900 text-sm rounded-lg focus:ring-amber-500 focus:border-amber-500 block p-2.5 outline-none font-mono"
-                                                />
-                                                {skuSearchMap[item.id]?.open && skuSearchMap[item.id]?.query.length > 0 && (() => {
-                                                    const q = skuSearchMap[item.id].query.toLowerCase();
-                                                    const words = q.split(/\s+/).filter(Boolean);
-                                                    const matches = words.length === 0 ? [] : (products as any[]).filter(p => {
-                                                        const searchStr = `${p.sku || ''} ${p.name || ''} ${p.collection || ''} ${p.category || ''} ${p.size || ''} ${p.description || ''}`.toLowerCase();
-                                                        return words.every(word => searchStr.includes(word));
-                                                    }).slice(0, 25);
-                                                    if (matches.length === 0) return null;
-                                                    return (
-                                                        <div className="absolute z-50 top-full left-0 right-0 mt-1 bg-white border border-zinc-200 rounded-xl shadow-2xl overflow-hidden max-h-72 overflow-y-auto">
-                                                            {matches.map((p: any) => (
-                                                                <button
-                                                                    key={p.id}
-                                                                    type="button"
-                                                                    onMouseDown={(e) => {
-                                                                        e.preventDefault();
-                                                                        handleEItemChange(item.id, 'productId', p.id);
-                                                                        setSkuSearchMap(prev => ({
-                                                                            ...prev,
-                                                                            [item.id]: { query: p.sku, open: false }
-                                                                        }));
-                                                                    }}
-                                                                    className="w-full text-left px-3 py-2.5 hover:bg-amber-50 border-b border-zinc-100 last:border-0 transition-colors"
-                                                                >
-                                                                    <div className="font-mono text-xs font-bold text-zinc-700">{p.sku}</div>
-                                                                    <div className="text-sm text-zinc-800 leading-tight mt-0.5">{p.name}</div>
-                                                                    <div className="text-xs text-zinc-400 mt-0.5 flex gap-2">
-                                                                        <span>{p.size}</span>
-                                                                        {p.sqftPerBox > 0 && <span>· {p.sqftPerBox} sqft/box</span>}
-                                                                        <span className="text-amber-600 font-semibold">· ${p.sellingPricePerSqft?.toFixed(2)}/sqft</span>
-                                                                    </div>
-                                                                </button>
-                                                            ))}
-                                                        </div>
-                                                    );
-                                                })()}
-                                            </div>
-                                            {/* Selected product details */}
-                                            {item.productName && (
-                                                <div className="mt-2 flex flex-wrap items-center gap-2">
-                                                    <span className="text-sm font-semibold text-zinc-800 leading-tight">
-                                                        {item.productName}
+                                {/* Main Item Fields Grid */}
+                                <div className="flex flex-wrap lg:flex-nowrap gap-4 items-start pt-1">
+                                    {/* Product selector — SKU / Description */}
+                                    <div className="flex-1 min-w-[280px] w-full lg:w-auto">
+                                        <label className="block text-xs font-bold uppercase tracking-wide text-zinc-500 mb-1.5">SKU / Description</label>
+                                        {/* Searchable SKU combobox */}
+                                        <div className="relative">
+                                            <input
+                                                type="text"
+                                                placeholder="Search SKU or product name…"
+                                                value={skuSearchMap[item.id]?.query ?? item.sku}
+                                                onChange={(e) => setSkuSearchMap(prev => ({
+                                                    ...prev,
+                                                    [item.id]: { query: e.target.value, open: true }
+                                                }))}
+                                                onFocus={() => setSkuSearchMap(prev => ({
+                                                    ...prev,
+                                                    [item.id]: { query: prev[item.id]?.query ?? '', open: true }
+                                                }))}
+                                                className="w-full bg-white border border-zinc-300 text-zinc-900 text-sm rounded-lg focus:ring-amber-500 focus:border-amber-500 block p-2.5 outline-none font-mono"
+                                            />
+                                            {skuSearchMap[item.id]?.open && skuSearchMap[item.id]?.query.length > 0 && (() => {
+                                                const q = skuSearchMap[item.id].query.toLowerCase();
+                                                const words = q.split(/\s+/).filter(Boolean);
+                                                const matches = words.length === 0 ? [] : (products as any[]).filter(p => {
+                                                    const searchStr = `${p.sku || ''} ${p.name || ''} ${p.collection || ''} ${p.category || ''} ${p.size || ''} ${p.description || ''}`.toLowerCase();
+                                                    return words.every(word => searchStr.includes(word));
+                                                }).slice(0, 25);
+                                                if (matches.length === 0) return null;
+                                                return (
+                                                    <div className="absolute z-50 top-full left-0 right-0 mt-1 bg-white border border-zinc-200 rounded-xl shadow-2xl overflow-hidden max-h-72 overflow-y-auto">
+                                                        {matches.map((p: any) => (
+                                                            <button
+                                                                key={p.id}
+                                                                type="button"
+                                                                onMouseDown={(e) => {
+                                                                    e.preventDefault();
+                                                                    handleEItemChange(item.id, 'productId', p.id);
+                                                                    setSkuSearchMap(prev => ({
+                                                                        ...prev,
+                                                                        [item.id]: { query: p.sku, open: false }
+                                                                    }));
+                                                                }}
+                                                                className="w-full text-left px-3 py-2.5 hover:bg-amber-50 border-b border-zinc-100 last:border-0 transition-colors"
+                                                            >
+                                                                <div className="font-mono text-xs font-bold text-zinc-700">{p.sku}</div>
+                                                                <div className="text-sm text-zinc-800 leading-tight mt-0.5">{p.name}</div>
+                                                                <div className="text-xs text-zinc-400 mt-0.5 flex gap-2">
+                                                                    <span>{p.size}</span>
+                                                                    {p.sqftPerBox > 0 && <span>· {p.sqftPerBox} sqft/box</span>}
+                                                                    <span className="text-amber-600 font-semibold">· ${p.sellingPricePerSqft?.toFixed(2)}/sqft</span>
+                                                                </div>
+                                                            </button>
+                                                        ))}
+                                                    </div>
+                                                );
+                                            })()}
+                                        </div>
+                                        {/* Selected product details */}
+                                        {item.productName && (
+                                            <div className="mt-2 flex flex-wrap items-center gap-2">
+                                                <span className="text-sm font-semibold text-zinc-800 leading-tight">
+                                                    {item.productName}
+                                                </span>
+                                                {item.size && (
+                                                    <span className="text-xs bg-amber-50 text-amber-700 font-bold px-2 py-0.5 rounded border border-amber-100">
+                                                        {item.size}
                                                     </span>
-                                                    {item.size && (
-                                                        <span className="text-xs bg-amber-50 text-amber-700 font-bold px-2 py-0.5 rounded border border-amber-100">
-                                                            {item.size}
-                                                        </span>
-                                                    )}
-                                                    {item.sqftPerBox > 0 && (
-                                                        <span className="text-xs text-zinc-400 font-medium">
-                                                            {item.sqftPerBox} sqft/box
-                                                        </span>
-                                                    )}
-                                                    {/* Stock Button */}
-                                                    <div className="ml-auto">
-                                                        {itemStocks[item.id]?.loading ? (
-                                                            <span className="text-[10px] text-zinc-400 animate-pulse">Checking…</span>
-                                                        ) : itemStocks[item.id]?.value !== undefined && itemStocks[item.id]?.value !== null ? (
-                                                            <button 
-                                                                type="button"
-                                                                onClick={() => handleCheckItemStock(item.id, item.sku)}
-                                                                className={`text-[10px] font-bold px-3 py-1.5 rounded-lg border shadow-sm transition-all hover:brightness-95 active:scale-95 ${itemStocks[item.id]!.value! > 0 ? 'bg-emerald-50 text-emerald-700 border-emerald-200' : 'bg-red-50 text-red-700 border-red-200'}`}
-                                                            >
-                                                                MIA: {itemStocks[item.id]!.value!.toLocaleString(undefined, { minimumFractionDigits: 2 })} SQFT
-                                                            </button>
+                                                )}
+                                                {item.sqftPerBox > 0 && (
+                                                    <span className="text-xs text-zinc-400 font-medium">
+                                                        {item.sqftPerBox} sqft/box
+                                                    </span>
+                                                )}
+                                                {/* Stock Button */}
+                                                <div className="ml-auto">
+                                                    {itemStocks[item.id]?.loading ? (
+                                                        <span className="text-[10px] text-zinc-400 animate-pulse">Checking…</span>
+                                                    ) : itemStocks[item.id]?.value !== undefined && itemStocks[item.id]?.value !== null ? (
+                                                        <button 
+                                                            type="button"
+                                                            onClick={() => handleCheckItemStock(item.id, item.sku)}
+                                                            className={`text-[10px] font-bold px-3 py-1.5 rounded-lg border shadow-sm transition-all hover:brightness-95 active:scale-95 ${itemStocks[item.id]!.value! > 0 ? 'bg-emerald-50 text-emerald-700 border-emerald-200' : 'bg-red-50 text-red-700 border-red-200'}`}
+                                                        >
+                                                            MIA: {itemStocks[item.id]!.value!.toLocaleString(undefined, { minimumFractionDigits: 2 })} SQFT
+                                                        </button>
 
-                                                        ) : (
-                                                            <button 
-                                                                type="button"
-                                                                onClick={() => handleCheckItemStock(item.id, item.sku)}
-                                                                className="text-[10px] font-bold text-blue-700 hover:text-blue-900 bg-blue-50 px-3 py-1.5 rounded-lg border border-blue-200 uppercase tracking-tighter shadow-sm transition-all hover:bg-blue-100 active:scale-95"
-                                                            >
-                                                                🔍 MIAMI STOCK
-                                                            </button>
-                                                        )}
-                                                    </div>
+                                                    ) : (
+                                                        <button 
+                                                            type="button"
+                                                            onClick={() => handleCheckItemStock(item.id, item.sku)}
+                                                            className="text-[10px] font-bold text-blue-700 hover:text-blue-900 bg-blue-50 px-3 py-1.5 rounded-lg border border-blue-200 uppercase tracking-tighter shadow-sm transition-all hover:bg-blue-100 active:scale-95"
+                                                        >
+                                                            🔍 MIAMI STOCK
+                                                        </button>
+                                                    )}
                                                 </div>
-                                            )}
-                                        </div>
-                                        <div className="w-32">
-                                            <label className="block text-xs font-bold uppercase tracking-wide text-zinc-500 mb-1.5">Qty ({item.unit})</label>
-                                            <input
-                                                type="number" min="0" step="0.01"
-                                                value={item.quantitySqft}
-                                                onChange={(e) => handleEItemChange(item.id, 'quantitySqft', parseFloat(e.target.value) || 0)}
-                                                className="w-full bg-white border border-zinc-300 text-zinc-900 text-sm rounded-lg focus:ring-amber-500 focus:border-amber-500 block p-2.5 outline-none"
-                                            />
-                                            {item.unit === 'sqft' && item.sqftPerBox > 0 && item.quantitySqft > 0 && (() => {
-                                                const boxes = Math.ceil(item.quantitySqft / item.sqftPerBox);
-                                                const rounded = parseFloat((boxes * item.sqftPerBox).toFixed(4));
-                                                return (
-                                                    <button
-                                                        type="button"
-                                                        onClick={() => handleEItemChange(item.id, 'quantitySqft', rounded)}
-                                                        className="mt-1.5 w-full text-xs font-bold text-white bg-amber-500 hover:bg-amber-600 active:bg-amber-700 rounded-lg py-1.5 px-2 transition-colors"
-                                                        title={`${boxes} boxes × ${item.sqftPerBox} sqft`}
-                                                    >
-                                                        🧮 Calculate! → {rounded} sqft
-                                                    </button>
-                                                );
-                                            })()}
-                                        </div>
-                                        <div className="w-28">
-                                            <label className="block text-xs font-bold uppercase tracking-wide text-zinc-500 mb-1.5">Unit Price ($)</label>
-                                            <input
-                                                type="number" min="0" step="0.01"
-                                                value={item.unitPrice}
-                                                onChange={(e) => handleEItemChange(item.id, 'unitPrice', parseFloat(e.target.value) || 0)}
-                                                className="w-full bg-white border border-zinc-300 text-zinc-900 text-sm rounded-lg focus:ring-amber-500 focus:border-amber-500 block p-2.5 outline-none"
-                                            />
-                                        </div>
-                                        <div className="w-36">
-                                            <label className="block text-xs font-bold uppercase tracking-wide text-zinc-500 mb-1.5">Discount</label>
-                                            <div className="relative flex items-center">
-                                                <div className="absolute inset-y-0 left-0 flex items-center">
-                                                    <select
-                                                        value={item.discountType}
-                                                        onChange={(e) => handleEItemChange(item.id, 'discountType', e.target.value)}
-                                                        className="h-full py-0 pl-2 pr-6 border-transparent bg-transparent text-zinc-500 text-sm rounded-l-lg"
-                                                    >
-                                                        <option value="$">$</option>
-                                                        <option value="%">%</option>
-                                                    </select>
-                                                </div>
-                                                <input
-                                                    type="number" min="0" step="0.01"
-                                                    value={item.discount}
-                                                    onChange={(e) => handleEItemChange(item.id, 'discount', e.target.value)}
-                                                    className="w-full bg-white border border-zinc-300 text-zinc-900 text-sm rounded-lg focus:ring-amber-500 focus:border-amber-500 block p-2.5 pl-16 outline-none"
-                                                    placeholder="0.00"
-                                                />
                                             </div>
-                                            {/* Effective price after discount */}
-                                            {(() => {
-                                                const discVal = parseFloat(item.discount) || 0;
-                                                if (discVal <= 0 || item.quantitySqft <= 0) return null;
-                                                const effectivePrice = item.totalPrice / item.quantitySqft;
-                                                return (
-                                                    <div className="mt-1.5 text-xs font-bold text-emerald-600">
-                                                        ≈ ${effectivePrice.toFixed(2)}/{item.unit} after disc.
-                                                    </div>
-                                                );
-                                            })()}
-                                        </div>
-                                        <div className="w-28 text-right">
-                                            <label className="block text-xs font-bold uppercase tracking-wide text-zinc-500 mb-1.5">Line Total</label>
-                                            <div className="p-2.5 bg-white border border-zinc-200 rounded-lg text-sm font-bold text-zinc-900">
-                                                ${item.totalPrice.toLocaleString(undefined, { minimumFractionDigits: 2 })}
-                                            </div>
-                                            {item.unit === 'sqft' && item.sqftPerBox > 0 && item.quantitySqft > 0 && (() => {
-                                                const boxes = Math.ceil(item.quantitySqft / item.sqftPerBox);
-                                                const pallets = item.boxesPerPallet > 0 ? Math.ceil(boxes / item.boxesPerPallet) : null;
-                                                return (
-                                                    <>
-                                                        <div className="mt-1.5 text-xs font-bold text-blue-600 flex justify-end gap-1 items-center">
-                                                            📦 {boxes} boxes
-                                                        </div>
-                                                        {pallets !== null && (
-                                                            <div className="mt-0.5 text-xs font-bold text-amber-600 flex justify-end gap-1 items-center">
-                                                                🏗️ {pallets} pallet{pallets !== 1 ? 's' : ''}
-                                                            </div>
-                                                        )}
-                                                    </>
-                                                );
-                                            })()}
-                                        </div>
-                                        {
-                                            editableItems.length > 1 && (
+                                        )}
+                                    </div>
+
+                                    {/* Qty */}
+                                    <div className="w-full sm:w-36">
+                                        <label className="block text-xs font-bold uppercase tracking-wide text-zinc-500 mb-1.5">
+                                            {item.unit === 'PC' ? 'Pieces' : 'Sqft Needed'}
+                                        </label>
+                                        <input
+                                            type="number" min="0" step="0.01"
+                                            value={item.quantitySqft}
+                                            onChange={(e) => handleEItemChange(item.id, 'quantitySqft', parseFloat(e.target.value) || 0)}
+                                            className="w-full bg-white border border-zinc-300 text-zinc-900 text-sm rounded-lg focus:ring-amber-500 focus:border-amber-500 block p-2.5 outline-none"
+                                        />
+                                        {item.unit === 'sqft' && item.sqftPerBox > 0 && item.quantitySqft > 0 && (() => {
+                                            const boxes = Math.ceil(item.quantitySqft / item.sqftPerBox);
+                                            const rounded = parseFloat((boxes * item.sqftPerBox).toFixed(4));
+                                            return (
                                                 <button
                                                     type="button"
-                                                    onClick={() => handleRemoveEItem(item.id)}
-                                                    className="p-2 text-red-400 hover:bg-red-50 rounded-lg transition-colors self-end"
-                                                >✕</button>
-                                            )
-                                        }
+                                                    onClick={() => handleEItemChange(item.id, 'quantitySqft', rounded)}
+                                                    className="mt-1.5 w-full text-xs font-bold text-white bg-amber-500 hover:bg-amber-600 active:bg-amber-700 rounded-lg py-1.5 px-2 transition-colors whitespace-nowrap"
+                                                    title={`${boxes} boxes × ${item.sqftPerBox} sqft`}
+                                                >
+                                                    🧮 Calc → {rounded} sf
+                                                </button>
+                                            );
+                                        })()}
                                     </div>
-                                ))}
+
+                                    {/* Unit Price */}
+                                    <div className="w-full sm:w-28">
+                                        <label className="block text-xs font-bold uppercase tracking-wide text-zinc-500 mb-1.5">
+                                            {item.unit === 'PC' ? '$/piece' : '$/sqft'}
+                                        </label>
+                                        <input
+                                            type="number" min="0" step="0.01"
+                                            value={item.unitPrice}
+                                            onChange={(e) => handleEItemChange(item.id, 'unitPrice', parseFloat(e.target.value) || 0)}
+                                            className="w-full bg-white border border-zinc-300 text-zinc-900 text-sm rounded-lg focus:ring-amber-500 focus:border-amber-500 block p-2.5 outline-none"
+                                        />
+                                    </div>
+
+                                    {/* Discount */}
+                                    <div className="w-full sm:w-36">
+                                        <label className="block text-xs font-bold uppercase tracking-wide text-zinc-500 mb-1.5">Discount</label>
+                                        <div className="relative flex items-center">
+                                            <div className="absolute inset-y-0 left-0 flex items-center">
+                                                <select
+                                                    value={item.discountType}
+                                                    onChange={(e) => handleEItemChange(item.id, 'discountType', e.target.value)}
+                                                    className="h-full py-0 pl-2 pr-6 border-transparent bg-transparent text-zinc-500 text-sm rounded-l-lg"
+                                                >
+                                                    <option value="$">$</option>
+                                                    <option value="%">%</option>
+                                                </select>
+                                            </div>
+                                            <input
+                                                type="number" min="0" step="0.01"
+                                                value={item.discount}
+                                                onChange={(e) => handleEItemChange(item.id, 'discount', e.target.value)}
+                                                className="w-full bg-white border border-zinc-300 text-zinc-900 text-sm rounded-lg focus:ring-amber-500 focus:border-amber-500 block p-2.5 pl-16 outline-none"
+                                                placeholder="0.00"
+                                            />
+                                        </div>
+                                        {/* Effective price after discount */}
+                                        {(() => {
+                                            const discVal = parseFloat(item.discount) || 0;
+                                            if (discVal <= 0 || item.quantitySqft <= 0) return null;
+                                            const effectivePrice = item.totalPrice / item.quantitySqft;
+                                            return (
+                                                <div className="mt-1.5 text-xs font-bold text-emerald-600">
+                                                    ≈ ${effectivePrice.toFixed(2)}/{item.unit === 'PC' ? 'pc' : 'sf'}
+                                                </div>
+                                            );
+                                        })()}
+                                    </div>
+
+                                    {/* Line Total */}
+                                    <div className="w-full sm:w-32 text-right">
+                                        <label className="block text-xs font-bold uppercase tracking-wide text-zinc-500 mb-1.5">Line Total</label>
+                                        <div className="p-2.5 bg-white border border-zinc-200 rounded-lg text-sm font-bold text-zinc-900">
+                                            ${item.totalPrice.toLocaleString(undefined, { minimumFractionDigits: 2 })}
+                                        </div>
+                                        {item.unit === 'sqft' && item.sqftPerBox > 0 && item.quantitySqft > 0 && (() => {
+                                            const boxes = Math.ceil(item.quantitySqft / item.sqftPerBox);
+                                            const pallets = item.boxesPerPallet > 0 ? Math.ceil(boxes / item.boxesPerPallet) : null;
+                                            return (
+                                                <>
+                                                    <div className="mt-1.5 text-xs font-bold text-blue-600 flex justify-end gap-1 items-center">
+                                                        📦 {boxes} boxes
+                                                    </div>
+                                                    {pallets !== null && (
+                                                        <div className="mt-0.5 text-xs font-bold text-amber-600 flex justify-end gap-1 items-center">
+                                                            🏗️ {pallets} pallet{pallets !== 1 ? 's' : ''}
+                                                        </div>
+                                                    )}
+                                                </>
+                                            );
+                                        })()}
+                                    </div>
+                                </div>
                             </div>
                         ))}
                     </div>

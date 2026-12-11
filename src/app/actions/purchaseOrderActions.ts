@@ -161,10 +161,19 @@ export async function updatePurchaseOrderStatus(id: string, status: string) {
 
 export async function getPurchaseOrderByNumber(poNumber: string) {
     try {
-        return await prisma.purchaseOrder.findUnique({
-            where: { poNumber },
+        if (!poNumber) return null;
+        const clean = poNumber.trim();
+        let po = await prisma.purchaseOrder.findUnique({
+            where: { poNumber: clean },
             include: { items: true }
         });
+        if (po) return po;
+
+        po = await prisma.purchaseOrder.findUnique({
+            where: { id: clean },
+            include: { items: true }
+        });
+        return po;
     } catch (e) {
         console.error("DB Error in getPurchaseOrderByNumber:", e);
         return null;

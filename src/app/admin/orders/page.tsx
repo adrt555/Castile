@@ -6,7 +6,7 @@ import { getClients, createClient, updateClient } from "@/app/actions/clientActi
 import { getProducts, checkRocaStock } from "@/app/actions/productActions";
 import { getOrders, updateOrderStatus, updateOrder, deleteOrder } from "@/app/actions/orderActions";
 
-import { Order, Client, OrderStatus, CRMProduct } from "@/lib/types";
+import { Order, Client, OrderStatus, CRMProduct, formatClientEmail } from "@/lib/types";
 import QuotePrintTemplate from "./QuotePrintTemplate";
 
 // Extended order type for the table view
@@ -191,16 +191,21 @@ function OrdersContent() {
         const client = allClients.find(c => c.id === order.clientId);
         setClientSearch(client ? `${client.name} — ${client.company}` : "");
         setEditableItems(order.items.map(item => {
-            const p = products.find(p => p.id === item.productId) as any;
+            const p = products.find(p => (p.id && (p.id === item.productId || p.id === item.id)) || (p.sku && (p.sku === item.productId || p.sku === (item as any).sku)) || (p.name && item.productName && p.name.toLowerCase().trim() === item.productName.toLowerCase().trim())) as any;
+            const resolvedSku = p?.sku || (item as any).sku || item.productId || '';
+            const safeSku = resolvedSku.replace(/[^a-zA-Z0-9_-]/g, "");
+            const rawImg = p?.image || p?.imageUrl || '';
+            const resolvedImg = (rawImg && rawImg !== '/products/placeholder.jpg') ? rawImg : (safeSku ? `/api/product-image/${safeSku}` : undefined);
             return {
                 ...item,
-                sku: p?.sku || '',
+                sku: resolvedSku,
                 sqftPerBox: p?.sqftPerBox || 0,
                 boxesPerPallet: p?.boxesPerPallet || 0,
                 discount: "0",
                 discountType: '$' as const,
                 room: (item as any).room || 'General',
                 unit: (item as any).unit || 'sqft',
+                imageUrl: resolvedImg
             };
         }));
         setEditableDiscount(order.discount?.toString() || "0");
@@ -234,6 +239,9 @@ function OrdersContent() {
                     updated.boxesPerPallet = (p as any).boxesPerPallet || 0;
                     updated.unitPrice = (p as any).sellingPricePerSqft || 0;
                     updated.unit = (p as any).unit || 'sqft';
+                    const rawImg = (p as any).image || (p as any).imageUrl || '';
+                    const safeSku = ((p as any).sku || '').replace(/[^a-zA-Z0-9_-]/g, "");
+                    updated.imageUrl = (rawImg && rawImg !== '/products/placeholder.jpg') ? rawImg : (safeSku ? `/api/product-image/${safeSku}` : undefined);
                 }
             }
 
@@ -263,6 +271,8 @@ function OrdersContent() {
             totalPrice: 0,
             discount: "0",
             discountType: '$',
+            room: 'General',
+            unit: 'sqft',
         }]);
         setSkuSearchMap(prev => ({ ...prev, [newId]: { query: '', open: false } }));
         setIsDirty(true);
@@ -324,9 +334,8 @@ function OrdersContent() {
     };
 
     // Filtered clients for searchable dropdown
-
     const filteredClients = allClients.filter(c =>
-        `${c.name} ${c.company} ${c.email}`.toLowerCase().includes(clientSearch.toLowerCase())
+        `${c.name} ${c.company || ''} ${formatClientEmail(c.email)}`.toLowerCase().includes(clientSearch.toLowerCase())
     );
 
     // Global Search Logic
@@ -447,25 +456,30 @@ function OrdersContent() {
                                     <div className="absolute z-30 mt-1 w-full bg-white border border-zinc-200 rounded-xl shadow-xl overflow-hidden">
                                         {filteredClients.length > 0 && (
                                             <ul className="max-h-52 overflow-y-auto divide-y divide-zinc-100">
-                                                {filteredClients.map(c => (
-                                                    <li key={c.id}>
-                                                        <button type="button"
-                                                            onMouseDown={() => {
-                                                                setEditableClientId(c.id);
-                                                                setClientSearch(`${c.name} — ${c.company}`);
-                                                                setEditableShipping((c as any).address || '');
-                                                                setEditableBilling((c as any).billingAddress || (c as any).address || '');
-                                                                setIsClientDropdownOpen(false);
-                                                                setShowCreateClient(false);
-                                                                setShowEditClient(false);
-                                                                setIsDirty(true);
-                                                            }}
-                                                            className="w-full text-left px-4 py-3 hover:bg-amber-50 transition-colors">
-                                                            <div className="font-semibold text-zinc-900 text-sm">{c.name}</div>
-                                                            <div className="text-xs text-zinc-500">{c.company} · {c.email}</div>
-                                                        </button>
-                                                    </li>
-                                                ))}
+                                                {filteredClients.map(c => {
+                                                    const displayEmail = formatClientEmail(c.email);
+                                                    return (
+                                                        <li key={c.id}>
+                                                            <button type="button"
+                                                                onMouseDown={() => {
+                                                                    setEditableClientId(c.id);
+                                                                    setClientSearch(`${c.name}${c.company ? ` — ${c.company}` : ''}`);
+                                                                    setEditableShipping((c as any).address || '');
+                                                                    setEditableBilling((c as any).billingAddress || (c as any).address || '');
+                                                                    setIsClientDropdownOpen(false);
+                                                                    setShowCreateClient(false);
+                                                                    setShowEditClient(false);
+                                                                    setIsDirty(true);
+                                                                }}
+                                                                className="w-full text-left px-4 py-3 hover:bg-amber-50 transition-colors">
+                                                                <div className="font-semibold text-zinc-900 text-sm">{c.name}</div>
+                                                                <div className="text-xs text-zinc-500">
+                                                                    {[c.company, displayEmail, c.phone].filter(Boolean).join(" · ")}
+                                                                </div>
+                                                            </button>
+                                                        </li>
+                                                    );
+                                                })}
                                             </ul>
                                         )}
                                         {filteredClients.length === 0 && clientSearch && (
@@ -487,18 +501,22 @@ function OrdersContent() {
                                  <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-4 bg-zinc-50 border border-zinc-200 rounded-xl p-4 mb-4">
                                      <div className="text-sm text-zinc-600 space-y-0.5">
                                          <div className="font-bold text-zinc-900 text-base">{selectedClient.name}</div>
-                                         <div className="text-amber-600 font-medium">{selectedClient.company}</div>
-                                         <div className="text-zinc-500 truncate max-w-[280px]">📧 {selectedClient.email}</div>
-                                         <div className="text-zinc-500">📞 {selectedClient.phone}</div>
+                                         {selectedClient.company && <div className="text-amber-600 font-medium">{selectedClient.company}</div>}
+                                         {formatClientEmail(selectedClient.email) ? (
+                                             <div className="text-zinc-500 truncate max-w-[280px]">📧 {selectedClient.email}</div>
+                                         ) : (
+                                             <div className="text-zinc-400 text-xs italic">📧 No email provided</div>
+                                         )}
+                                         {selectedClient.phone && <div className="text-zinc-500">📞 {selectedClient.phone}</div>}
                                          {(selectedClient as any).type && <div className="text-xs text-zinc-400 font-semibold uppercase tracking-wide mt-1">{(selectedClient as any).type}</div>}
                                      </div>
                                      <button type="button"
                                          onClick={() => {
                                              setEditClientDraft({
                                                  name:           selectedClient.name,
-                                                 company:        selectedClient.company,
-                                                 email:          selectedClient.email,
-                                                 phone:          selectedClient.phone,
+                                                 company:        selectedClient.company || '',
+                                                 email:          formatClientEmail(selectedClient.email),
+                                                 phone:          selectedClient.phone || '',
                                                  type:           (selectedClient as any).type || 'Contractor',
                                                  address:        (selectedClient as any).address || '',
                                                  billingAddress: (selectedClient as any).billingAddress || '',
@@ -522,7 +540,7 @@ function OrdersContent() {
                                         {([
                                             { label: 'Full Name *',  key: 'name',    type: 'text',  ph: 'Jane Smith' },
                                             { label: 'Company',      key: 'company', type: 'text',  ph: 'Acme Construction' },
-                                            { label: 'Email *',      key: 'email',   type: 'email', ph: 'jane@company.com' },
+                                            { label: 'Email',        key: 'email',   type: 'email', ph: 'jane@company.com (optional)' },
                                             { label: 'Phone',        key: 'phone',   type: 'tel',   ph: '305-555-0100' },
                                             { label: 'Address',      key: 'address', type: 'text',  ph: '123 Main St, Miami FL' },
                                         ] as const).map(({ label, key, type, ph }) => (
@@ -545,20 +563,24 @@ function OrdersContent() {
                                     <div className="flex justify-end">
                                         <button type="button" onClick={async (e) => {
                                             const btn = e.currentTarget;
-                                            if (!newClientDraft.name.trim() || !newClientDraft.email.trim()) return alert('Name and email are required.');
+                                            if (!newClientDraft.name.trim()) return alert('Client name is required.');
                                             btn.disabled = true;
                                             btn.textContent = 'Saving...';
                                             try {
                                                 const created = await createClient({ 
-                                                    ...newClientDraft, 
-                                                    address: newClientDraft.address || undefined, 
-                                                    billingAddress: newClientDraft.billingAddress || undefined 
+                                                    name: newClientDraft.name.trim(),
+                                                    company: newClientDraft.company.trim(),
+                                                    email: newClientDraft.email.trim() || undefined,
+                                                    phone: newClientDraft.phone.trim(),
+                                                    type: newClientDraft.type,
+                                                    address: newClientDraft.address.trim() || undefined, 
+                                                    billingAddress: newClientDraft.billingAddress.trim() || undefined 
                                                 });
                                                 
                                                 const refreshedClients = await getClients();
                                                 setAllClients(refreshedClients as any);
                                                 setEditableClientId(created.id);
-                                                setClientSearch(`${created.name} — ${created.company}`);
+                                                setClientSearch(`${created.name}${created.company ? ` — ${created.company}` : ''}`);
                                                 setEditableShipping((created as any).address || '');
                                                 setEditableBilling((created as any).billingAddress || (created as any).address || '');
                                                 setShowCreateClient(false);
@@ -590,7 +612,7 @@ function OrdersContent() {
                                         {([
                                             { label: 'Full Name *',  key: 'name',    type: 'text',  ph: 'Jane Smith' },
                                             { label: 'Company',      key: 'company', type: 'text',  ph: 'Acme Construction' },
-                                            { label: 'Email *',      key: 'email',   type: 'email', ph: 'jane@company.com' },
+                                            { label: 'Email',        key: 'email',   type: 'email', ph: 'jane@company.com (optional)' },
                                             { label: 'Phone',        key: 'phone',   type: 'tel',   ph: '305-555-0100' },
                                             { label: 'Address',      key: 'address', type: 'text',  ph: '123 Main St, Miami FL' },
                                             { label: 'Billing Addr', key: 'billingAddress', type: 'text', ph: 'PO Box / billing…' },
@@ -615,11 +637,19 @@ function OrdersContent() {
                                         <button type="button" onClick={() => setShowEditClient(false)}
                                             className="px-4 py-2 text-sm font-semibold text-zinc-600 hover:text-zinc-900 border border-zinc-200 rounded-xl transition-colors">Cancel</button>
                                         <button type="button" onClick={async () => {
-                                            if (!editClientDraft.name.trim() || !editClientDraft.email.trim()) return alert('Name and email are required.');
-                                            await updateClient(selectedClient.id, { ...editClientDraft, address: editClientDraft.address || undefined, billingAddress: editClientDraft.billingAddress || undefined });
+                                            if (!editClientDraft.name.trim()) return alert('Client name is required.');
+                                            await updateClient(selectedClient.id, { 
+                                                name: editClientDraft.name.trim(),
+                                                company: editClientDraft.company.trim(),
+                                                email: editClientDraft.email.trim(),
+                                                phone: editClientDraft.phone.trim(),
+                                                type: editClientDraft.type,
+                                                address: editClientDraft.address.trim() || undefined, 
+                                                billingAddress: editClientDraft.billingAddress.trim() || undefined 
+                                            });
                                             const refreshedClients = await getClients();
                                             setAllClients(refreshedClients as any);
-                                            setClientSearch(`${editClientDraft.name} — ${editClientDraft.company}`);
+                                            setClientSearch(`${editClientDraft.name}${editClientDraft.company ? ` — ${editClientDraft.company}` : ''}`);
                                             setShowEditClient(false);
                                             setIsDirty(true);
                                         }}
@@ -666,6 +696,19 @@ function OrdersContent() {
                                     + Add Line Item
                                 </button>
                             </div>
+                            <datalist id="room-suggestions-list-pipeline">
+                                <option value="Main Floor" />
+                                <option value="Bathroom 1" />
+                                <option value="Bathroom 2" />
+                                <option value="Powder" />
+                                <option value="Laundry" />
+                                <option value="Cabana" />
+                                <option value="Kitchen" />
+                                <option value="Master Bedroom" />
+                                <option value="Pool / Patio" />
+                                <option value="General" />
+                            </datalist>
+
                             <div className="space-y-4">
                                 {/* Desktop: Column headers — hidden on mobile */}
                                 <div className="hidden md:grid items-center gap-2 px-3 pb-1 text-[10px] font-bold uppercase tracking-widest text-zinc-400"
@@ -702,9 +745,9 @@ function OrdersContent() {
                                                 {matches.map((p: any) => (
                                                     <button key={p.id} type="button"
                                                         onMouseDown={(e) => {
-                                                            e.preventDefault();
-                                                            handleEItemChange(item.id, 'productId', p.id);
-                                                            setSkuSearchMap(prev => ({ ...prev, [item.id]: { query: p.sku, open: false } }));
+                                                             e.preventDefault();
+                                                             handleEItemChange(item.id, 'productId', p.id);
+                                                             setSkuSearchMap(prev => ({ ...prev, [item.id]: { query: p.sku, open: false } }));
                                                         }}
                                                         className="w-full text-left px-3 py-2 hover:bg-amber-50 border-b border-zinc-100 last:border-0 transition-colors">
                                                         <div className="font-mono text-xs font-bold text-zinc-700">{p.sku}</div>
@@ -728,6 +771,50 @@ function OrdersContent() {
                                                 <button type="button" onClick={() => handleRemoveEItem(item.id)}
                                                     className="absolute top-3 right-3 w-7 h-7 flex items-center justify-center text-red-400 hover:bg-red-50 rounded-lg transition-colors text-xs">✕</button>
                                             )}
+
+                                            {/* Room / Area Assignment & Unit Toggle */}
+                                            <div>
+                                                <div className="flex justify-between items-center mb-1">
+                                                    <label className="text-[10px] font-bold uppercase tracking-wide text-zinc-400">Area / Room</label>
+                                                    <div className="flex items-center gap-1">
+                                                        <span className="text-[9px] font-bold text-zinc-400 uppercase">Unit:</span>
+                                                        <button
+                                                            type="button"
+                                                            onClick={() => handleEItemChange(item.id, 'unit', (item.unit || 'sqft') === 'sqft' ? 'PC' : 'sqft')}
+                                                            className={`text-[9px] font-black px-1.5 py-0.5 rounded border transition-colors ${
+                                                                item.unit === 'PC' ? 'bg-indigo-600 text-white border-indigo-600' : 'bg-zinc-100 text-zinc-700 border-zinc-200'
+                                                            }`}
+                                                        >
+                                                            {(item.unit || 'sqft').toUpperCase()}
+                                                        </button>
+                                                    </div>
+                                                </div>
+                                                <input
+                                                    type="text"
+                                                    list="room-suggestions-list-pipeline"
+                                                    value={item.room || ''}
+                                                    onChange={(e) => handleEItemChange(item.id, 'room', e.target.value)}
+                                                    placeholder="e.g. Bathroom 1, Main Floor..."
+                                                    className="w-full bg-zinc-50 border border-zinc-200 text-zinc-900 text-xs rounded-lg p-2 font-medium focus:ring-amber-500 focus:border-amber-500 outline-none mb-1.5"
+                                                />
+                                                <div className="flex flex-wrap gap-1">
+                                                    {['Main Floor', 'Bathroom 1', 'Bathroom 2', 'Powder', 'Laundry', 'Cabana', 'Kitchen'].map(preset => (
+                                                        <button
+                                                            key={preset}
+                                                            type="button"
+                                                            onClick={() => handleEItemChange(item.id, 'room', preset)}
+                                                            className={`text-[9px] px-1.5 py-0.5 rounded transition-all font-semibold ${
+                                                                (item.room || 'General').trim().toLowerCase() === preset.toLowerCase()
+                                                                    ? 'bg-amber-600 text-white shadow-xs'
+                                                                    : 'bg-zinc-100 text-zinc-600 hover:bg-zinc-200'
+                                                            }`}
+                                                        >
+                                                            {preset}
+                                                        </button>
+                                                    ))}
+                                                </div>
+                                            </div>
+
                                             {/* SKU */}
                                             <div className="relative">
                                                 <label className="block text-[10px] font-bold uppercase tracking-wide text-zinc-400 mb-1">SKU / Product</label>
@@ -744,7 +831,9 @@ function OrdersContent() {
                                             {/* Sqft + Calc */}
                                             <div className="grid grid-cols-3 gap-2 items-end">
                                                 <div className="col-span-2">
-                                                    <label className="block text-[10px] font-bold uppercase tracking-wide text-zinc-400 mb-1">Sqft Needed</label>
+                                                    <label className="block text-[10px] font-bold uppercase tracking-wide text-zinc-400 mb-1">
+                                                        {item.unit === 'PC' ? 'Pieces Needed' : 'Sqft Needed'}
+                                                    </label>
                                                     <input type="number" min="0" step="0.01" value={item.quantitySqft}
                                                         onChange={(e) => handleEItemChange(item.id, 'quantitySqft', parseFloat(e.target.value) || 0)}
                                                         className="w-full bg-zinc-50 border border-zinc-200 text-zinc-900 text-sm rounded-lg p-2.5 outline-none" />
@@ -771,7 +860,9 @@ function OrdersContent() {
                                             {/* Price + Discount */}
                                             <div className="grid grid-cols-2 gap-2">
                                                 <div>
-                                                    <label className="block text-[10px] font-bold uppercase tracking-wide text-zinc-400 mb-1">$/sqft</label>
+                                                    <label className="block text-[10px] font-bold uppercase tracking-wide text-zinc-400 mb-1">
+                                                        {item.unit === 'PC' ? '$/piece' : '$/sqft'}
+                                                    </label>
                                                     <input type="number" min="0" step="0.01" value={item.unitPrice}
                                                         onChange={(e) => handleEItemChange(item.id, 'unitPrice', parseFloat(e.target.value) || 0)}
                                                         className="w-full bg-zinc-50 border border-zinc-200 text-zinc-900 text-sm rounded-lg p-2.5 outline-none" />
@@ -795,82 +886,130 @@ function OrdersContent() {
                                                 <span className="text-base font-black text-zinc-900">${item.totalPrice.toLocaleString(undefined, { minimumFractionDigits: 2 })}</span>
                                             </div>
                                             {discVal > 0 && item.quantitySqft > 0 && (
-                                                <div className="text-xs font-bold text-emerald-600 text-right">≈${(item.totalPrice / item.quantitySqft).toFixed(2)}/sf after discount</div>
+                                                <div className="text-xs font-bold text-emerald-600 text-right">
+                                                    ≈${(item.totalPrice / item.quantitySqft).toFixed(2)}/{item.unit === 'PC' ? 'pc' : 'sf'} after discount
+                                                </div>
                                             )}
                                         </div>
 
-                                        {/* ═══ DESKTOP: Original 10-column Grid ═══ */}
-                                        <div className="hidden md:grid items-center gap-2 bg-white border border-zinc-200 rounded-xl px-3 py-2.5 shadow-sm"
-                                            style={{gridTemplateColumns: '1fr 90px auto 70px 60px 60px 80px 120px 90px 32px'}}>
-                                            <div className="relative min-w-0">
-                                                <input type="text" placeholder="Search SKU or name…"
-                                                    value={skuSearchMap[item.id]?.query ?? item.sku}
-                                                    onChange={(e) => setSkuSearchMap(prev => ({ ...prev, [item.id]: { query: e.target.value, open: true } }))}
-                                                    onFocus={() => setSkuSearchMap(prev => ({ ...prev, [item.id]: { query: prev[item.id]?.query ?? '', open: true } }))}
-                                                    className="w-full bg-zinc-50 border border-zinc-200 text-zinc-900 text-xs rounded-lg focus:ring-amber-500 focus:border-amber-500 p-2 outline-none font-mono" />
-                                                {item.productName && (
-                                                    <div className="flex items-center gap-2 mt-0.5 min-w-0">
-                                                        <div className="text-[10px] text-zinc-500 truncate pl-0.5 flex-1">{item.productName}{item.size && <span className="ml-1 text-amber-600 font-bold">{item.size}</span>}</div>
-                                                        <div className="flex-shrink-0">
-                                                            {itemStocks[item.id]?.loading ? (
-                                                                <span className="text-[9px] text-zinc-400 animate-pulse">Checking…</span>
-                                                            ) : itemStocks[item.id]?.value !== undefined && itemStocks[item.id]?.value !== null ? (
-                                                                <button 
-                                                                    type="button"
-                                                                    onClick={() => handleCheckItemStock(item.id, item.sku)}
-                                                                    className={`text-[9px] font-bold px-2 py-1 rounded-lg border shadow-sm whitespace-nowrap min-w-[85px] text-center transition-all hover:brightness-95 active:scale-95 ${itemStocks[item.id]!.value! > 0 ? 'bg-emerald-50 text-emerald-700 border-emerald-200' : 'bg-red-50 text-red-700 border-red-200'}`}
-                                                                >
-                                                                    MIA: {itemStocks[item.id]!.value!.toLocaleString(undefined, { minimumFractionDigits: 2 })} SQFT
-                                                                </button>
-
-                                                            ) : (
-                                                                <button 
-                                                                    type="button"
-                                                                    onClick={() => handleCheckItemStock(item.id, item.sku)}
-                                                                    className="text-[9px] font-bold text-blue-700 hover:text-blue-900 bg-blue-50 px-2 py-1 rounded-lg border border-blue-200 uppercase tracking-tighter shadow-sm transition-all hover:bg-blue-100"
-                                                                >
-                                                                    MIAMI STOCK
-                                                                </button>
-                                                            )}
-
-                                                        </div>
+                                        {/* ═══ DESKTOP: Card with Room Header + Grid ═══ */}
+                                        <div className="hidden md:block bg-white border border-zinc-200 rounded-xl p-3 shadow-xs space-y-2.5">
+                                            {/* Top Room & Unit Selector Bar */}
+                                            <div className="flex items-center justify-between gap-3 pb-2 border-b border-zinc-100">
+                                                <div className="flex items-center gap-2 flex-1 min-w-0">
+                                                    <span className="text-[10px] font-bold uppercase tracking-wider text-zinc-400 whitespace-nowrap">🏷️ Area / Room:</span>
+                                                    <input
+                                                        type="text"
+                                                        list="room-suggestions-list-pipeline"
+                                                        value={item.room || ''}
+                                                        onChange={(e) => handleEItemChange(item.id, 'room', e.target.value)}
+                                                        placeholder="e.g. Bathroom 1, Main Floor..."
+                                                        className="w-44 bg-zinc-50 border border-zinc-200 text-zinc-800 text-xs rounded-lg px-2.5 py-1 font-medium focus:ring-amber-500 focus:border-amber-500 outline-none"
+                                                    />
+                                                    <div className="flex items-center gap-1 flex-wrap">
+                                                        {['Main Floor', 'Bathroom 1', 'Bathroom 2', 'Powder', 'Laundry', 'Cabana', 'Kitchen'].map(preset => (
+                                                            <button
+                                                                key={preset}
+                                                                type="button"
+                                                                onClick={() => handleEItemChange(item.id, 'room', preset)}
+                                                                className={`text-[9px] px-2 py-0.5 rounded-md transition-all font-semibold ${
+                                                                    (item.room || 'General').trim().toLowerCase() === preset.toLowerCase()
+                                                                        ? 'bg-amber-600 text-white shadow-xs'
+                                                                        : 'bg-zinc-100 text-zinc-600 hover:bg-zinc-200'
+                                                                }`}
+                                                            >
+                                                                {preset}
+                                                            </button>
+                                                        ))}
                                                     </div>
-                                                )}
-
-                                                {skuDropdown}
-                                            </div>
-                                            <input type="number" min="0" step="0.01" value={item.quantitySqft}
-                                                onChange={(e) => handleEItemChange(item.id, 'quantitySqft', parseFloat(e.target.value) || 0)}
-                                                className="w-full bg-zinc-50 border border-zinc-200 text-zinc-900 text-xs rounded-lg focus:ring-amber-500 focus:border-amber-500 p-2 outline-none text-center" />
-                                            <button type="button"
-                                                onClick={() => { if (!item.sqftPerBox) return; const b = Math.ceil((item.quantitySqft || 0) / item.sqftPerBox); handleEItemChange(item.id, 'quantitySqft', parseFloat((b * item.sqftPerBox).toFixed(4))); }}
-                                                disabled={!item.sqftPerBox}
-                                                className="px-2.5 py-2 text-[10px] font-bold text-white bg-amber-500 hover:bg-amber-600 disabled:bg-zinc-200 disabled:text-zinc-400 rounded-lg transition-colors whitespace-nowrap">
-                                                🧮 Calc
-                                            </button>
-                                            <div className={`text-xs font-bold text-center p-2 rounded-lg ${adjSqft !== null ? 'bg-zinc-50 border border-zinc-200 text-zinc-800' : 'text-zinc-300'}`}>{adjSqft ?? '—'}</div>
-                                            <div className={`text-xs font-bold text-center p-2 rounded-lg ${boxes !== null ? 'bg-blue-50 border border-blue-100 text-blue-700' : 'text-zinc-300'}`}>{boxes ?? '—'}</div>
-                                            <div className={`text-xs font-bold text-center p-2 rounded-lg ${pallets !== null ? 'bg-amber-50 border border-amber-100 text-amber-700' : 'text-zinc-300'}`}>{pallets ?? '—'}</div>
-                                            <input type="number" min="0" step="0.01" value={item.unitPrice}
-                                                onChange={(e) => handleEItemChange(item.id, 'unitPrice', parseFloat(e.target.value) || 0)}
-                                                className="w-full bg-zinc-50 border border-zinc-200 text-zinc-900 text-xs rounded-lg focus:ring-amber-500 focus:border-amber-500 p-2 outline-none text-center" />
-                                            <div className="relative">
-                                                <div className="absolute inset-y-0 left-0 flex items-center pl-1.5">
-                                                    <select value={item.discountType} onChange={(e) => handleEItemChange(item.id, 'discountType', e.target.value)}
-                                                        className="h-full py-0 pr-4 border-transparent bg-transparent text-zinc-400 text-[10px] rounded-l-lg"><option value="$">$</option><option value="%">%</option></select>
                                                 </div>
-                                                <input type="number" min="0" step="0.01" value={item.discount}
-                                                    onChange={(e) => handleEItemChange(item.id, 'discount', e.target.value)}
-                                                    className="w-full bg-zinc-50 border border-zinc-300 text-zinc-900 text-xs rounded-lg focus:ring-amber-500 focus:border-amber-500 p-2 pl-9 outline-none" placeholder="0.00" />
-                                                {discVal > 0 && item.quantitySqft > 0 && (
-                                                    <div className="text-[9px] font-bold text-emerald-600 mt-0.5 text-center">≈${(item.totalPrice / item.quantitySqft).toFixed(2)}/sf</div>
-                                                )}
+                                                <div className="flex items-center gap-1.5 flex-shrink-0">
+                                                    <span className="text-[10px] font-bold uppercase tracking-wide text-zinc-400">Unit:</span>
+                                                    <button
+                                                        type="button"
+                                                        onClick={() => handleEItemChange(item.id, 'unit', (item.unit || 'sqft') === 'sqft' ? 'PC' : 'sqft')}
+                                                        className={`text-[10px] font-bold px-2 py-0.5 rounded border transition-colors ${
+                                                            item.unit === 'PC' ? 'bg-indigo-600 text-white border-indigo-600' : 'bg-zinc-100 text-zinc-700 border-zinc-200 hover:bg-zinc-200'
+                                                        }`}
+                                                    >
+                                                        {(item.unit || 'sqft').toUpperCase()}
+                                                    </button>
+                                                </div>
                                             </div>
-                                            <div className="text-xs font-bold text-right text-zinc-900 pr-1">${item.totalPrice.toLocaleString(undefined, { minimumFractionDigits: 2 })}</div>
-                                            {editableItems.length > 1 ? (
-                                                <button type="button" onClick={() => handleRemoveEItem(item.id)}
-                                                    className="w-7 h-7 flex items-center justify-center text-red-400 hover:bg-red-50 rounded-lg transition-colors text-xs">✕</button>
-                                            ) : <div />}
+
+                                            {/* Columns Grid */}
+                                            <div className="grid items-center gap-2"
+                                                style={{gridTemplateColumns: '1fr 90px auto 70px 60px 60px 80px 120px 90px 32px'}}>
+                                                <div className="relative min-w-0">
+                                                    <input type="text" placeholder="Search SKU or name…"
+                                                        value={skuSearchMap[item.id]?.query ?? item.sku}
+                                                        onChange={(e) => setSkuSearchMap(prev => ({ ...prev, [item.id]: { query: e.target.value, open: true } }))}
+                                                        onFocus={() => setSkuSearchMap(prev => ({ ...prev, [item.id]: { query: prev[item.id]?.query ?? '', open: true } }))}
+                                                        className="w-full bg-zinc-50 border border-zinc-200 text-zinc-900 text-xs rounded-lg focus:ring-amber-500 focus:border-amber-500 p-2 outline-none font-mono" />
+                                                    {item.productName && (
+                                                        <div className="flex items-center gap-2 mt-0.5 min-w-0">
+                                                            <div className="text-[10px] text-zinc-500 truncate pl-0.5 flex-1">{item.productName}{item.size && <span className="ml-1 text-amber-600 font-bold">{item.size}</span>}</div>
+                                                            <div className="flex-shrink-0">
+                                                                {itemStocks[item.id]?.loading ? (
+                                                                    <span className="text-[9px] text-zinc-400 animate-pulse">Checking…</span>
+                                                                ) : itemStocks[item.id]?.value !== undefined && itemStocks[item.id]?.value !== null ? (
+                                                                    <button 
+                                                                        type="button"
+                                                                        onClick={() => handleCheckItemStock(item.id, item.sku)}
+                                                                        className={`text-[9px] font-bold px-2 py-1 rounded-lg border shadow-sm whitespace-nowrap min-w-[85px] text-center transition-all hover:brightness-95 active:scale-95 ${itemStocks[item.id]!.value! > 0 ? 'bg-emerald-50 text-emerald-700 border-emerald-200' : 'bg-red-50 text-red-700 border-red-200'}`}
+                                                                    >
+                                                                        MIA: {itemStocks[item.id]!.value!.toLocaleString(undefined, { minimumFractionDigits: 2 })} SQFT
+                                                                    </button>
+
+                                                                ) : (
+                                                                    <button 
+                                                                        type="button"
+                                                                        onClick={() => handleCheckItemStock(item.id, item.sku)}
+                                                                        className="text-[9px] font-bold text-blue-700 hover:text-blue-900 bg-blue-50 px-2 py-1 rounded-lg border border-blue-200 uppercase tracking-tighter shadow-sm transition-all hover:bg-blue-100"
+                                                                    >
+                                                                        MIAMI STOCK
+                                                                    </button>
+                                                                )}
+
+                                                            </div>
+                                                        </div>
+                                                    )}
+
+                                                    {skuDropdown}
+                                                </div>
+                                                <input type="number" min="0" step="0.01" value={item.quantitySqft}
+                                                    onChange={(e) => handleEItemChange(item.id, 'quantitySqft', parseFloat(e.target.value) || 0)}
+                                                    className="w-full bg-zinc-50 border border-zinc-200 text-zinc-900 text-xs rounded-lg focus:ring-amber-500 focus:border-amber-500 p-2 outline-none text-center" />
+                                                <button type="button"
+                                                    onClick={() => { if (!item.sqftPerBox) return; const b = Math.ceil((item.quantitySqft || 0) / item.sqftPerBox); handleEItemChange(item.id, 'quantitySqft', parseFloat((b * item.sqftPerBox).toFixed(4))); }}
+                                                    disabled={!item.sqftPerBox}
+                                                    className="px-2.5 py-2 text-[10px] font-bold text-white bg-amber-500 hover:bg-amber-600 disabled:bg-zinc-200 disabled:text-zinc-400 rounded-lg transition-colors whitespace-nowrap">
+                                                    🧮 Calc
+                                                </button>
+                                                <div className={`text-xs font-bold text-center p-2 rounded-lg ${adjSqft !== null ? 'bg-zinc-50 border border-zinc-200 text-zinc-800' : 'text-zinc-300'}`}>{adjSqft ?? '—'}</div>
+                                                <div className={`text-xs font-bold text-center p-2 rounded-lg ${boxes !== null ? 'bg-blue-50 border border-blue-100 text-blue-700' : 'text-zinc-300'}`}>{boxes ?? '—'}</div>
+                                                <div className={`text-xs font-bold text-center p-2 rounded-lg ${pallets !== null ? 'bg-amber-50 border border-amber-100 text-amber-700' : 'text-zinc-300'}`}>{pallets ?? '—'}</div>
+                                                <input type="number" min="0" step="0.01" value={item.unitPrice}
+                                                    onChange={(e) => handleEItemChange(item.id, 'unitPrice', parseFloat(e.target.value) || 0)}
+                                                    className="w-full bg-zinc-50 border border-zinc-200 text-zinc-900 text-xs rounded-lg focus:ring-amber-500 focus:border-amber-500 p-2 outline-none text-center" />
+                                                <div className="relative">
+                                                    <div className="absolute inset-y-0 left-0 flex items-center pl-1.5">
+                                                        <select value={item.discountType} onChange={(e) => handleEItemChange(item.id, 'discountType', e.target.value)}
+                                                            className="h-full py-0 pr-4 border-transparent bg-transparent text-zinc-400 text-[10px] rounded-l-lg"><option value="$">$</option><option value="%">%</option></select>
+                                                    </div>
+                                                    <input type="number" min="0" step="0.01" value={item.discount}
+                                                        onChange={(e) => handleEItemChange(item.id, 'discount', e.target.value)}
+                                                        className="w-full bg-zinc-50 border border-zinc-300 text-zinc-900 text-xs rounded-lg focus:ring-amber-500 focus:border-amber-500 p-2 pl-9 outline-none" placeholder="0.00" />
+                                                    {discVal > 0 && item.quantitySqft > 0 && (
+                                                        <div className="text-[9px] font-bold text-emerald-600 mt-0.5 text-center">≈${(item.totalPrice / item.quantitySqft).toFixed(2)}/sf</div>
+                                                    )}
+                                                </div>
+                                                <div className="text-xs font-bold text-right text-zinc-900 pr-1">${item.totalPrice.toLocaleString(undefined, { minimumFractionDigits: 2 })}</div>
+                                                {editableItems.length > 1 ? (
+                                                    <button type="button" onClick={() => handleRemoveEItem(item.id)}
+                                                        className="w-7 h-7 flex items-center justify-center text-red-400 hover:bg-red-50 rounded-lg transition-colors text-xs">✕</button>
+                                                ) : <div />}
+                                            </div>
                                         </div>
                                     </div>
                                     );

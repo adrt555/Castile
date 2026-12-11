@@ -99,7 +99,7 @@ function LoginForm() {
                                 type="email"
                                 value={email}
                                 onChange={(e) => setEmail(e.target.value)}
-                                className="w-full px-4 py-3 rounded-lg border border-zinc-300 focus:ring-2 focus:ring-amber-500 focus:border-amber-500 outline-none transition-all text-zinc-900 bg-zinc-50"
+                                className="w-full px-4 py-3 rounded-lg border border-zinc-300 focus:ring-2 focus:ring-[#C5A880] focus:border-[#C5A880] outline-none transition-all text-zinc-900 bg-zinc-50"
                                 placeholder="adrian@castileusa.com"
                                 required
                             />
@@ -135,7 +135,7 @@ function LoginForm() {
                                 type="email"
                                 value={email}
                                 onChange={(e) => setEmail(e.target.value)}
-                                className="w-full px-4 py-3 rounded-lg border border-zinc-300 focus:ring-2 focus:ring-amber-500 focus:border-amber-500 outline-none transition-all text-zinc-900 bg-zinc-50"
+                                className="w-full px-4 py-3 rounded-lg border border-zinc-300 focus:ring-2 focus:ring-[#C5A880] focus:border-[#C5A880] outline-none transition-all text-zinc-900 bg-zinc-50"
                                 placeholder="adrian@castileusa.com"
                                 required
                             />
@@ -151,7 +151,7 @@ function LoginForm() {
                                         setError("");
                                         setSuccessMessage("");
                                     }}
-                                    className="text-xs font-semibold text-amber-600 hover:text-amber-800"
+                                    className="text-xs font-semibold text-[#C5A880] hover:text-amber-800"
                                 >
                                     Forgot password?
                                 </button>
@@ -160,7 +160,7 @@ function LoginForm() {
                                 type="password"
                                 value={password}
                                 onChange={(e) => setPassword(e.target.value)}
-                                className="w-full px-4 py-3 rounded-lg border border-zinc-300 focus:ring-2 focus:ring-amber-500 focus:border-amber-500 outline-none transition-all text-zinc-900 bg-zinc-50"
+                                className="w-full px-4 py-3 rounded-lg border border-zinc-300 focus:ring-2 focus:ring-[#C5A880] focus:border-[#C5A880] outline-none transition-all text-zinc-900 bg-zinc-50"
                                 placeholder="&bull;&bull;&bull;&bull;&bull;&bull;&bull;&bull;"
                                 required
                             />

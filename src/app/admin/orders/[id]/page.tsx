@@ -119,9 +119,15 @@ export default function OrderPrintPage({ params }: { params: Promise<{ id: strin
 
     // Adapt db items to the PrintItem interface
     const printItems = order.items.map((item: any) => {
-        const safeSku = item.productSku?.replace(/[^a-zA-Z0-9_-]/g, "") || "";
-        const matchingProduct = allCatalogProducts.find((p: any) => p.sku === item.productSku || p.name === item.productName);
-        const fallbackImg = (matchingProduct as any)?.image;
+        const matchingProduct = allCatalogProducts.find((p: any) =>
+            (p.id && (p.id === item.productId || p.id === item.id)) ||
+            (p.sku && (p.sku === item.productId || p.sku === item.productSku || p.sku === item.sku)) ||
+            (p.name && item.productName && p.name.toLowerCase().trim() === item.productName.toLowerCase().trim())
+        );
+        const resolvedSku = (matchingProduct as any)?.sku || item.productSku || item.sku || item.productId || "";
+        const safeSku = resolvedSku.replace(/[^a-zA-Z0-9_-]/g, "");
+        const rawImg = item.imageUrl || (matchingProduct as any)?.image || (matchingProduct as any)?.imageUrl;
+        const validImg = (rawImg && rawImg !== '/products/placeholder.jpg') ? rawImg : undefined;
         return {
             productName: item.productName,
             colorName: item.colorName,
@@ -131,7 +137,8 @@ export default function OrderPrintPage({ params }: { params: Promise<{ id: strin
             totalPrice: item.totalPrice,
             room: item.room || 'General',
             unit: item.unit || 'sqft',
-            imageUrl: item.imageUrl || fallbackImg || (safeSku ? `/api/product-image/${safeSku}` : undefined),
+            sku: resolvedSku,
+            imageUrl: validImg || (safeSku ? `/api/product-image/${safeSku}` : undefined),
         };
     });
 

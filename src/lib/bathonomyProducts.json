@@ -1,5 +1,27 @@
 [
   {
+    "id": "bath_8467626787096_45862376997144",
+    "sku": "KRE.VAN.ROD.07204",
+    "name": "Ronda 1 Drawer Bathroom Vanity with Quartz Top and Vessel Sink - Wall Mount - 30\" Smoke Gray Oak/Light Gray",
+    "collection": "Ronda",
+    "category": "Bathroom Vanity",
+    "collectionId": "ronda",
+    "sizes": [
+      "30\""
+    ],
+    "colors": [
+      "Smoke Gray Oak/Light Gray"
+    ],
+    "size": "30\"",
+    "image": "https://cdn.shopify.com/s/files/1/1357/6361/files/KRE.VAN.ROD.07204_01.jpg?v=1690301070",
+    "description": "[additional] Included: Countertop, Ceramic Vessel Basin, Fully Assembled Cabinet, Hardware (Hinges), Pop-up Drain (Polished chrome). Documents: Spec Sheets (PDF) [/additional] Modern angles characterize the 30\" Ronda bathroom vanity. Wall-mounted piece boasting one ample drawer with a natural hardwood handle, pristine white quartz countertop, and square vessel sink. Dimensions: W: 29.53\" * H: 17.72\" * D: 20.55\". Weight: 163 lb. SKU: KRE.VAN.ROD.07204 (KRE-VAN-ROD-07204 / VARONSM30WM / KRE.VAN.ROD.30.00.WO.SGO).",
+    "costPricePerSqft": 0,
+    "sellingPricePerSqft": 1386,
+    "inStockSqft": 10,
+    "sqftPerBox": 1,
+    "boxesPerPallet": 1
+  },
+  {
     "id": "bath_10367898091684_51424879280292",
     "sku": "COF.HCS.DEV.00.00.BR.PCH",
     "name": "Devon Hand Shower Column Set - Wall Mount - Brass/Polished Chrome",

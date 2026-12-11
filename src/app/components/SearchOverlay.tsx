@@ -132,7 +132,7 @@ export default function SearchOverlay({ isOpen, onClose }: SearchOverlayProps) {
         const parts = text.split(new RegExp(`(${escaped})`, "gi"));
         return parts.map((part, i) =>
             part.toLowerCase() === q.toLowerCase() ? (
-                <mark key={i} className="bg-transparent text-amber-400 font-bold">
+                <mark key={i} className="bg-transparent text-[#C5A880] font-bold">
                     {part}
                 </mark>
             ) : (
@@ -186,7 +186,7 @@ export default function SearchOverlay({ isOpen, onClose }: SearchOverlayProps) {
                     onKeyDown={handleKeyDown}
                     placeholder="Search products & collections…"
                     autoComplete="off"
-                    className="w-full py-5 pl-14 pr-5 text-lg bg-white/10 text-white rounded-2xl border-none outline-none placeholder:text-white/40 focus:bg-white/15 focus:ring-2 focus:ring-amber-500/50 transition-all font-[inherit]"
+                    className="w-full py-5 pl-14 pr-5 text-lg bg-white/10 text-white rounded-2xl border-none outline-none placeholder:text-white/40 focus:bg-white/15 focus:ring-2 focus:ring-[#C5A880]/50 transition-all font-[inherit]"
                 />
             </div>
 
@@ -194,7 +194,7 @@ export default function SearchOverlay({ isOpen, onClose }: SearchOverlayProps) {
             <div
                 ref={resultsRef}
                 className="w-[90%] max-w-[680px] mt-4 max-h-[55vh] overflow-y-auto scrollbar-thin"
-                style={{ scrollbarColor: "#c9a96e transparent" }}
+                style={{ scrollbarColor: "#C5A880 transparent" }}
             >
                 {query.trim() === "" && (
                     <div className="text-center text-white/30 py-8 text-sm tracking-wide">
@@ -244,7 +244,7 @@ export default function SearchOverlay({ isOpen, onClose }: SearchOverlayProps) {
                         {/* Type badge */}
                         <span
                             className={`px-2.5 py-1 rounded-full text-[0.65rem] font-semibold uppercase tracking-wider flex-shrink-0 ${item.type === "product"
-                                    ? "bg-amber-500/20 text-amber-400"
+                                    ? "bg-[#C5A880]/20 text-[#C5A880]"
                                     : "bg-white/10 text-white/60"
                                 }`}
                         >

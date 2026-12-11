@@ -93,7 +93,7 @@ function ResetPasswordForm() {
                         type="password"
                         value={password}
                         onChange={(e) => setPassword(e.target.value)}
-                        className="w-full bg-zinc-50 border border-zinc-200 text-zinc-900 text-sm rounded-lg focus:ring-amber-500 focus:border-amber-500 block p-3 outline-none"
+                        className="w-full bg-zinc-50 border border-zinc-200 text-zinc-900 text-sm rounded-lg focus:ring-[#C5A880] focus:border-[#C5A880] block p-3 outline-none"
                         placeholder="••••••••"
                         required
                         disabled={isLoading}
@@ -106,7 +106,7 @@ function ResetPasswordForm() {
                         type="password"
                         value={confirmPassword}
                         onChange={(e) => setConfirmPassword(e.target.value)}
-                        className="w-full bg-zinc-50 border border-zinc-200 text-zinc-900 text-sm rounded-lg focus:ring-amber-500 focus:border-amber-500 block p-3 outline-none"
+                        className="w-full bg-zinc-50 border border-zinc-200 text-zinc-900 text-sm rounded-lg focus:ring-[#C5A880] focus:border-[#C5A880] block p-3 outline-none"
                         placeholder="••••••••"
                         required
                         disabled={isLoading}
@@ -116,7 +116,7 @@ function ResetPasswordForm() {
                 <button
                     type="submit"
                     disabled={isLoading}
-                    className="w-full bg-amber-500 text-amber-950 font-bold py-3 px-4 rounded-lg hover:bg-amber-400 focus:ring-4 focus:ring-amber-200 transition-colors flex items-center justify-center shadow-[0_0_15px_rgba(245,158,11,0.2)] disabled:opacity-70"
+                    className="w-full bg-[#C5A880] text-amber-950 font-bold py-3 px-4 rounded-lg hover:bg-amber-400 focus:ring-4 focus:ring-amber-200 transition-colors flex items-center justify-center shadow-[0_0_15px_rgba(245,158,11,0.2)] disabled:opacity-70"
                 >
                     {isLoading ? "Resetting..." : "Reset Password"}
                 </button>
@@ -129,13 +129,13 @@ export default function ResetPasswordPage() {
     return (
         <div className="min-h-screen flex flex-col items-center justify-center bg-zinc-50 p-4 font-sans relative overflow-hidden">
             <div className="absolute top-0 left-0 w-full h-full overflow-hidden pointer-events-none">
-                <div className="absolute top-[-10%] left-[-10%] w-[40%] h-[40%] rounded-full bg-amber-200/20 blur-[100px]"></div>
+                <div className="absolute top-[-10%] left-[-10%] w-[40%] h-[40%] rounded-full bg-[#C5A880]/20 blur-[100px]"></div>
                 <div className="absolute bottom-[-10%] right-[-10%] w-[40%] h-[40%] rounded-full bg-orange-200/20 blur-[100px]"></div>
             </div>
 
             <div className="w-full max-w-[400px] z-10">
                 <div className="mb-8 flex justify-center">
-                    <div className="h-10 w-auto text-amber-500 flex items-center gap-2">
+                    <div className="h-10 w-auto text-[#C5A880] flex items-center gap-2">
                         <svg className="w-8 h-8" viewBox="0 0 24 24" fill="currentColor"><path d="M12 2L2 7l10 5 10-5-10-5zM2 17l10 5 10-5M2 12l10 5 10-5"></path></svg>
                         <span className="text-2xl font-black tracking-tighter text-zinc-900">Castile</span>
                     </div>

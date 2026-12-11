@@ -20,8 +20,8 @@ export default function PricingCalculator({ basePrice = 12.99 }: { basePrice?: n
             </div>
 
             {/* Final/Discount Price Interactive Square */}
-            <div className="bg-white dark:bg-black border-2 border-amber-500 rounded-xl p-6 flex flex-col justify-center items-center text-center aspect-auto sm:aspect-square relative overflow-hidden">
-                <span className="text-amber-600 dark:text-amber-500 text-xs font-bold uppercase tracking-widest mb-4">Final Discounted Price</span>
+            <div className="bg-white dark:bg-black border-2 border-[#C5A880] rounded-xl p-6 flex flex-col justify-center items-center text-center aspect-auto sm:aspect-square relative overflow-hidden">
+                <span className="text-[#C5A880] text-xs font-bold uppercase tracking-widest mb-4">Final Discounted Price</span>
                 
                 <div className="flex items-center space-x-2 mb-4 w-full px-4">
                     <label className="text-xs text-zinc-500 font-medium whitespace-nowrap">Discount %</label>
@@ -32,11 +32,11 @@ export default function PricingCalculator({ basePrice = 12.99 }: { basePrice?: n
                         value={discount === 0 ? '' : discount} 
                         onChange={(e) => setDiscount(Number(e.target.value) || 0)}
                         placeholder="0"
-                        className="w-full bg-zinc-50 dark:bg-zinc-900 border border-zinc-300 dark:border-white/10 rounded-md px-3 py-2 text-center text-zinc-900 dark:text-white font-semibold focus:outline-none focus:ring-2 focus:ring-amber-500"
+                        className="w-full bg-zinc-50 dark:bg-zinc-900 border border-zinc-300 dark:border-white/10 rounded-md px-3 py-2 text-center text-zinc-900 dark:text-white font-semibold focus:outline-none focus:ring-2 focus:ring-[#C5A880]"
                     />
                 </div>
 
-                <span className="text-4xl lg:text-5xl font-playfair text-amber-600 dark:text-amber-400">
+                <span className="text-4xl lg:text-5xl font-playfair text-[#C5A880]">
                     ${finalPrice.toFixed(2)}
                 </span>
                 

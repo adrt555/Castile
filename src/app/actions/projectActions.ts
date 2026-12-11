@@ -5,7 +5,12 @@ import { revalidatePath } from "next/cache";
 
 export async function getProjects() {
     return await prisma.project.findMany({
-        include: { client: true },
+        include: {
+            client: true,
+            areas: {
+                include: { items: true }
+            }
+        },
         orderBy: { createdAt: "desc" },
     });
 }
@@ -59,15 +64,25 @@ export async function createProject(data: any) {
                     name: area.name,
                     phase: area.phase,
                     items: {
-                        create: area.items.map((item: any) => ({
-                            code: item.code,
-                            description: item.description,
-                            quantity: item.quantity,
-                            unit: item.unit,
-                            unitPrice: item.unitPrice,
-                            totalPrice: item.quantity * item.unitPrice,
-                            imageUrl: item.imageUrl,
-                        }))
+                        create: area.items.map((item: any) => {
+                            const gross = (parseFloat(item.quantity) || 0) * (parseFloat(item.unitPrice) || 0);
+                            const discVal = parseFloat(String(item.discount || 0)) || 0;
+                            const discType = item.discountType || "%";
+                            const discountAmt = discType === "%" ? gross * (discVal / 100) : discVal;
+                            const calculatedTotal = Math.max(0, gross - discountAmt);
+
+                            return {
+                                code: item.code || "",
+                                description: item.description || "",
+                                quantity: parseFloat(item.quantity) || 0,
+                                unit: item.unit || "SQFT",
+                                unitPrice: parseFloat(item.unitPrice) || 0,
+                                discount: discVal,
+                                discountType: discType,
+                                totalPrice: item.totalPrice !== undefined ? item.totalPrice : calculatedTotal,
+                                imageUrl: item.imageUrl,
+                            };
+                        })
                     }
                 }))
             }
@@ -121,15 +136,25 @@ export async function updateProject(id: string, data: any) {
                     name: area.name,
                     phase: area.phase,
                     items: {
-                        create: area.items.map((item: any) => ({
-                            code: item.code,
-                            description: item.description,
-                            quantity: item.quantity,
-                            unit: item.unit,
-                            unitPrice: item.unitPrice,
-                            totalPrice: item.quantity * item.unitPrice,
-                            imageUrl: item.imageUrl,
-                        }))
+                        create: area.items.map((item: any) => {
+                            const gross = (parseFloat(item.quantity) || 0) * (parseFloat(item.unitPrice) || 0);
+                            const discVal = parseFloat(String(item.discount || 0)) || 0;
+                            const discType = item.discountType || "%";
+                            const discountAmt = discType === "%" ? gross * (discVal / 100) : discVal;
+                            const calculatedTotal = Math.max(0, gross - discountAmt);
+
+                            return {
+                                code: item.code || "",
+                                description: item.description || "",
+                                quantity: parseFloat(item.quantity) || 0,
+                                unit: item.unit || "SQFT",
+                                unitPrice: parseFloat(item.unitPrice) || 0,
+                                discount: discVal,
+                                discountType: discType,
+                                totalPrice: item.totalPrice !== undefined ? item.totalPrice : calculatedTotal,
+                                imageUrl: item.imageUrl,
+                            };
+                        })
                     }
                 }))
             }

@@ -1,6 +1,7 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { useState, useEffect } from "react";
+import { QRCodeSVG } from "qrcode.react";
 import { Plus, Trash2, Folder, Layers, DollarSign, Image as ImageIcon, MapPin, Calendar, FileText, Hash, Printer, Search } from "lucide-react";
 import { crmProducts } from "@/lib/crmProducts";
 import laufenProducts from "@/lib/laufenProducts.json";
@@ -19,6 +20,8 @@ type Item = {
   quantity: number;
   unit: string;
   unitPrice: number;
+  discount?: number | string;
+  discountType?: "$" | "%";
   imageUrl?: string;
 };
 
@@ -38,6 +41,7 @@ interface Props {
 export default function SpecbooksQuoteTemplate({ initialData, clients = [], onSave }: Props = {}) {
   const [isSaving, setIsSaving] = useState(false);
   const [productSearch, setProductSearch] = useState<{ areaId: string, itemId: string, query: string, results: typeof allProducts } | null>(null);
+  const [stripeUrl, setStripeUrl] = useState<string>("");
 
   const [areas, setAreas] = useState<Area[]>(() => {
     if (!initialData?.areas) {
@@ -77,6 +81,8 @@ export default function SpecbooksQuoteTemplate({ initialData, clients = [], onSa
             codeUpper.startsWith('COF') || // Bathonomy shower/drain set SKUs
             codeUpper.startsWith('JUM') || // Bathonomy faucet/sink SKUs
             codeUpper.startsWith('BAT') || // Bathonomy vanity SKUs
+            codeUpper.startsWith('KRE') || // Bathonomy vanities
+            codeUpper.startsWith('VAR') || // Bathonomy vanities
             codeUpper.startsWith('A3') || // Roca sanitaryware sinks/toilets
             codeUpper.startsWith('A2') || // Roca sanitaryware top washbasins
             codeUpper.startsWith('A8')    // Roca sanitaryware seats/accessories
@@ -87,7 +93,9 @@ export default function SpecbooksQuoteTemplate({ initialData, clients = [], onSa
         return {
           ...item,
           unit: resolvedUnit,
-          imageUrl: resolvedImageUrl
+          imageUrl: resolvedImageUrl,
+          discount: item.discount ?? 0,
+          discountType: item.discountType || "%"
         };
       })
     }));
@@ -135,6 +143,8 @@ export default function SpecbooksQuoteTemplate({ initialData, clients = [], onSa
       quantity: 0,
       unit: "SQFT",
       unitPrice: 0,
+      discount: 0,
+      discountType: "%",
     };
     setAreas((prev) => prev.map((a) => (a.id === areaId ? { ...a, items: [...a.items, newItem] } : a)));
   };
@@ -157,13 +167,46 @@ export default function SpecbooksQuoteTemplate({ initialData, clients = [], onSa
     setAreas((prev) => prev.filter((a) => a.id !== areaId));
   };
 
+  const getItemTotal = (item: Item) => {
+    const gross = (item.quantity || 0) * (item.unitPrice || 0);
+    const discVal = parseFloat(String(item.discount || 0)) || 0;
+    const discType = item.discountType || "%";
+    const discountAmount = discType === "%" ? gross * (discVal / 100) : discVal;
+    return Math.max(0, gross - discountAmount);
+  };
+
   const getAreaTotal = (area: Area) => {
-    return area.items.reduce((sum, item) => sum + item.quantity * item.unitPrice, 0);
+    return area.items.reduce((sum, item) => sum + getItemTotal(item), 0);
   };
 
   const subtotal = areas.reduce((sum, area) => sum + getAreaTotal(area), 0);
   const tax = subtotal * 0.07;
   const grandTotal = subtotal + tax;
+
+  useEffect(() => {
+    if (initialData?.id && grandTotal > 0 && status !== 'Paid') {
+      fetch("/api/create-checkout", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          quoteId: initialData.id,
+          displayId: metadata.quoteNumber || `PRJ-${initialData.projectNumber || initialData.id}`,
+          amount: grandTotal,
+          clientName: metadata.clientName,
+          documentType: 'PROJECT'
+        })
+      })
+      .then(res => res.json())
+      .then(data => {
+        if (data.url) {
+          setStripeUrl(data.url);
+        }
+      })
+      .catch(err => console.error("Stripe URL fetch error:", err));
+    }
+  }, [initialData?.id, initialData?.projectNumber, grandTotal, status, metadata.quoteNumber, metadata.clientName]);
+
+  const effectivePaymentUrl = stripeUrl || (typeof window !== 'undefined' ? `${window.location.origin}/invoice/${initialData?.id || 'project'}` : 'https://www.castileusa.com');
 
   const handlePrint = () => {
     const printContent = document.getElementById("specbooks-template");
@@ -192,23 +235,21 @@ export default function SpecbooksQuoteTemplate({ initialData, clients = [], onSa
           <title>Specbooks Presentation</title>
           ${styles}
           <style>
-            @page { margin: 0.5in; size: letter; }
+            @page { margin: 0.35in; size: letter; }
             body { background: white !important; margin: 0; padding: 0; }
             * { -webkit-print-color-adjust: exact !important; print-color-adjust: exact !important; }
             
+            /* Prevent awkward breaks */
+            section, footer { break-inside: avoid; page-break-inside: avoid; }
+            
             /* Inputs look like text in print */
-            input { border: none !important; background: transparent !important; box-shadow: none !important; outline: none !important; }
+            input, textarea, select { border: none !important; background: transparent !important; box-shadow: none !important; outline: none !important; }
             
             /* Ensure the layout fits within the page */
             #specbooks-template { width: 100% !important; max-width: none !important; border: none !important; box-shadow: none !important; margin: 0 !important; padding: 0 !important; }
             
             /* Hide print controls */
             .print-hide, .print\\:hidden { display: none !important; }
-            
-            /* Select elements don't carry React state in outerHTML — hide them in print */
-            /* and show the adjacent .specbooks-unit-text span instead */
-            select { display: none !important; }
-            .specbooks-unit-text { display: inline !important; }
           </style>
         </head>
         <body>
@@ -324,17 +365,15 @@ export default function SpecbooksQuoteTemplate({ initialData, clients = [], onSa
       <div id="specbooks-template" className="max-w-6xl mx-auto bg-white border border-slate-200 shadow-sm rounded-xl overflow-hidden">
         
         {/* BRAND HEADER */}
-        <header className="border-b border-slate-200 p-8 lg:p-12 print:p-6 bg-white">
+        <header className="border-b border-slate-200 p-8 lg:p-12 print:p-4 print:pb-3 bg-white">
           <div className="flex flex-col lg:flex-row justify-between items-start gap-8 print:flex-row">
             <div className="space-y-6 flex-1">
-              {/* Logo Placeholder */}
-              <div className="flex items-center gap-3">
-                <div className="w-12 h-12 bg-slate-900 rounded flex items-center justify-center p-1">
-                  <img src="/castile_logo_new.png" alt="Castile Logo" className="w-full h-full object-contain invert brightness-0" />
-                </div>
+              {/* Logo Header */}
+              <div className="flex items-center gap-4">
+                <img src="/castile_logo_new.png" alt="Castile Logo" className="h-12 w-auto object-contain print:h-10 shrink-0" />
                 <div>
-                  <h1 className="text-2xl font-black tracking-tight text-slate-900 uppercase">Castile Studio Inc.</h1>
-                  <p className="text-xs font-semibold tracking-widest text-slate-400 uppercase">Architectural Surfaces</p>
+                  <h1 className="text-2xl print:text-xl font-black tracking-tight text-slate-900 uppercase">Castile Studio Inc.</h1>
+                  <p className="text-xs print:text-[10px] font-semibold tracking-widest text-slate-400 uppercase">Architectural Surfaces</p>
                 </div>
               </div>
 
@@ -399,7 +438,32 @@ export default function SpecbooksQuoteTemplate({ initialData, clients = [], onSa
             </div>
 
             {/* Document Info */}
-            <div className="bg-slate-50 p-6 print:p-4 rounded-lg border border-slate-100 min-w-[280px] print:min-w-[200px]">
+            <div className="bg-slate-50 p-6 print:p-4 rounded-lg border border-slate-100 min-w-[280px] print:min-w-[200px] relative">
+              {(status === "Paid" || status === "Delivered") && (
+                <div style={{
+                  position: 'absolute',
+                  right: '12px',
+                  top: '-14px',
+                  border: '3px double #10b981',
+                  color: '#10b981',
+                  fontSize: '12px',
+                  fontWeight: 900,
+                  textTransform: 'uppercase',
+                  padding: '2px 8px',
+                  borderRadius: '4px',
+                  transform: 'rotate(-10deg)',
+                  opacity: 0.95,
+                  letterSpacing: '0.12em',
+                  fontFamily: "'Courier New', Courier, monospace",
+                  pointerEvents: 'none',
+                  zIndex: 30,
+                  background: 'rgba(255, 255, 255, 0.95)',
+                  boxShadow: '0 0 4px rgba(16, 185, 129, 0.15)',
+                  display: 'inline-block'
+                }}>
+                  Paid in Full
+                </div>
+              )}
               <div className="text-[10px] print:text-[9px] font-black text-slate-400 uppercase tracking-widest mb-4">Specification & Quote</div>
               <div className="space-y-3">
                 <div className="flex justify-between items-center group">
@@ -442,12 +506,12 @@ export default function SpecbooksQuoteTemplate({ initialData, clients = [], onSa
         </header>
 
         {/* AREAS AND ITEMS */}
-        <div className="p-8 lg:p-12 space-y-12">
+        <div className="p-8 lg:p-12 print:p-4 print:py-3 space-y-12 print:space-y-6">
           {areas.map((area) => (
-            <section key={area.id} className="relative group">
+            <section key={area.id} className="relative group print:break-inside-avoid">
               
               {/* Area Header */}
-              <div className="flex justify-between items-end mb-6 border-b-2 border-slate-900 pb-4">
+              <div className="flex justify-between items-end mb-6 print:mb-3 border-b-2 border-slate-900 pb-4 print:pb-2">
                 <div className="flex-1">
                   <div className="inline-flex items-center bg-slate-100 rounded text-slate-500 text-[10px] font-bold uppercase tracking-widest px-2 py-1 mb-2 hover:bg-slate-200 transition-colors focus-within:bg-slate-200">
                     <span className="hidden print:inline">
@@ -479,21 +543,22 @@ export default function SpecbooksQuoteTemplate({ initialData, clients = [], onSa
               {/* Items Grid */}
               <div className="space-y-4 print:space-y-2">
                 {/* Headers */}
-                <div className="hidden lg:grid print:grid grid-cols-[80px_2fr_1fr_100px_80px_100px_120px_40px] print:grid-cols-[50px_2fr_1.5fr_50px_40px_70px_80px] gap-4 print:gap-4 px-4 print:px-2 text-[10px] print:text-[10px] font-black text-slate-400 uppercase tracking-widest">
+                <div className="hidden lg:grid print:grid grid-cols-[70px_2fr_1.1fr_75px_65px_85px_100px_105px_35px] print:grid-cols-[40px_2.4fr_1.1fr_40px_35px_70px_60px_80px] gap-3 print:gap-2 px-4 print:px-2 text-[10px] print:text-[10px] font-black text-slate-400 uppercase tracking-widest">
                   <div>Image</div>
                   <div>Specification</div>
                   <div>Code</div>
                   <div className="text-right">Qty</div>
-                  <div>Unit</div>
+                  <div className="text-center">Unit</div>
                   <div className="text-right">Price</div>
+                  <div className="text-right">Discount</div>
                   <div className="text-right">Total</div>
                   <div></div>
                 </div>
 
                 {area.items.map((item) => (
-                  <div key={item.id} className="grid grid-cols-1 lg:grid-cols-[80px_2fr_1fr_100px_80px_100px_120px_40px] print:grid-cols-[50px_2fr_1.5fr_50px_40px_70px_80px] gap-4 print:gap-4 items-center bg-white border border-slate-200 rounded-lg p-4 transition-all hover:shadow-md hover:border-slate-300 group/item print:p-2 print:border-b print:border-slate-200 print:rounded-none">
+                  <div key={item.id} className="grid grid-cols-1 lg:grid-cols-[70px_2fr_1.1fr_75px_65px_85px_100px_105px_35px] print:grid-cols-[40px_2.4fr_1.1fr_40px_35px_70px_60px_80px] gap-3 print:gap-2 items-center bg-white border border-slate-200 rounded-lg p-4 transition-all hover:shadow-md hover:border-slate-300 group/item print:p-1.5 print:border-b print:border-slate-200 print:rounded-none">
                     {/* Image Spec */}
-                    <label className="w-20 h-20 print:w-12 print:h-12 bg-slate-100 rounded border border-slate-200 flex items-center justify-center shrink-0 cursor-pointer overflow-hidden relative group/img">
+                    <label className="w-16 h-16 print:w-10 print:h-10 bg-slate-100 rounded border border-slate-200 flex items-center justify-center shrink-0 cursor-pointer overflow-hidden relative group/img">
                       {item.imageUrl ? (
                         <img 
                           src={item.imageUrl} 
@@ -505,12 +570,12 @@ export default function SpecbooksQuoteTemplate({ initialData, clients = [], onSa
                           }}
                         />
                       ) : (
-                        <ImageIcon className="w-6 h-6 print:w-4 print:h-4 text-slate-300" />
+                        <ImageIcon className="w-5 h-5 print:w-4 print:h-4 text-slate-300" />
                       )}
                       
                       {/* Upload Overlay */}
                       <div className="absolute inset-0 bg-black/40 hidden group-hover/img:flex items-center justify-center print:hidden">
-                        <span className="text-white text-[10px] font-bold uppercase tracking-wider text-center">Upload<br/>Image</span>
+                        <span className="text-white text-[9px] font-bold uppercase tracking-wider text-center">Upload<br/>Image</span>
                       </div>
                       
                       <input 
@@ -528,15 +593,18 @@ export default function SpecbooksQuoteTemplate({ initialData, clients = [], onSa
                         value={item.description}
                         onChange={(e) => handleItemChange(area.id, item.id, "description", e.target.value)}
                         rows={2}
-                        className="w-full bg-transparent text-sm print:text-sm font-semibold text-slate-800 outline-none placeholder:text-slate-300 resize-none overflow-hidden"
+                        className="w-full bg-transparent text-sm print:hidden font-semibold text-slate-800 outline-none placeholder:text-slate-300 resize-none overflow-hidden"
                         placeholder="Item Description"
                       />
+                      <div className="hidden print:block text-xs font-semibold text-slate-800 whitespace-pre-wrap">
+                        {item.description || "-"}
+                      </div>
                     </div>
 
                     {/* Code */}
                     <div className="relative">
                       <div className="text-[9px] font-bold text-slate-400 uppercase tracking-wider mb-1 lg:hidden print:hidden">Item Code</div>
-                      <div className="relative flex items-center group/search">
+                      <div className="relative flex items-center group/search print:hidden">
                         <Search className="w-3.5 h-3.5 text-slate-400 absolute left-0 print:hidden" />
                         <input
                           value={item.code}
@@ -545,9 +613,12 @@ export default function SpecbooksQuoteTemplate({ initialData, clients = [], onSa
                             if (e.target.value.length >= 2) handleItemSearch(area.id, item.id, e.target.value);
                           }}
                           onBlur={() => setTimeout(() => setProductSearch(null), 200)}
-                          className="w-full bg-transparent text-xs print:text-xs font-mono text-slate-500 outline-none placeholder:text-slate-300 uppercase pl-5 print:pl-0"
+                          className="w-full bg-transparent text-xs font-mono text-slate-500 outline-none placeholder:text-slate-300 uppercase pl-5"
                           placeholder="SEARCH..."
                         />
+                      </div>
+                      <div className="hidden print:block text-xs font-mono font-bold text-slate-600 truncate">
+                        {item.code || "-"}
                       </div>
 
                       {/* Dropdown Search Results */}
@@ -584,46 +655,82 @@ export default function SpecbooksQuoteTemplate({ initialData, clients = [], onSa
                         type="number"
                         value={item.quantity || ""}
                         onChange={(e) => handleItemChange(area.id, item.id, "quantity", parseFloat(e.target.value) || 0)}
-                        className="w-full bg-slate-50 border border-slate-200 rounded px-2 py-1.5 text-sm print:text-sm font-semibold text-slate-800 text-right outline-none focus:border-slate-400 focus:bg-white transition-colors print:px-0"
+                        className="w-full bg-slate-50 border border-slate-200 rounded px-2 py-1.5 text-sm font-semibold text-slate-800 text-right outline-none focus:border-slate-400 focus:bg-white transition-colors print:hidden"
                         placeholder="0"
                       />
+                      <div className="hidden print:block text-xs font-bold text-slate-800 text-right">
+                        {item.quantity || 0}
+                      </div>
                     </div>
 
                     {/* Unit */}
                     <div>
                       <div className="text-[9px] font-bold text-slate-400 uppercase tracking-wider mb-1 lg:hidden print:hidden">Unit</div>
-                      {/* Print-only span — select outerHTML doesn't carry React's selected value */}
-                      <span className="specbooks-unit-text text-xs font-bold text-slate-700" style={{ display: 'none' }}>{item.unit}</span>
                       <select
                         value={item.unit}
                         onChange={(e) => handleItemChange(area.id, item.id, "unit", e.target.value)}
-                        className="w-full bg-slate-50 border border-slate-200 rounded px-2 py-1.5 text-xs font-bold text-slate-700 outline-none focus:border-slate-400 focus:bg-white transition-colors cursor-pointer"
+                        className="w-full bg-slate-50 border border-slate-200 rounded px-1.5 py-1.5 text-xs font-bold text-slate-700 outline-none focus:border-slate-400 focus:bg-white transition-colors cursor-pointer print:hidden"
                       >
                         <option value="SQFT">SQFT</option>
                         <option value="PC">PC</option>
                       </select>
+                      <div className="hidden print:block text-xs font-bold text-slate-700 text-center">
+                        {item.unit || "SQFT"}
+                      </div>
                     </div>
 
                     {/* Price */}
                     <div>
                       <div className="text-[9px] font-bold text-slate-400 uppercase tracking-wider mb-1 lg:hidden print:hidden">Unit Price</div>
-                      <div className="relative">
-                        <span className="absolute left-2 top-1/2 -translate-y-1/2 text-slate-400 text-sm print:text-sm print:left-0">$</span>
+                      <div className="relative print:hidden">
+                        <span className="absolute left-1.5 top-1/2 -translate-y-1/2 text-slate-400 text-sm">$</span>
                         <input
                           type="number"
                           value={item.unitPrice || ""}
                           onChange={(e) => handleItemChange(area.id, item.id, "unitPrice", parseFloat(e.target.value) || 0)}
-                          className="w-full bg-slate-50 border border-slate-200 rounded pl-6 print:pl-3 pr-2 py-1.5 text-sm print:text-sm font-semibold text-slate-800 text-right outline-none focus:border-slate-400 focus:bg-white transition-colors print:px-0"
+                          className="w-full bg-slate-50 border border-slate-200 rounded pl-5 pr-1.5 py-1.5 text-sm font-semibold text-slate-800 text-right outline-none focus:border-slate-400 focus:bg-white transition-colors"
                           placeholder="0.00"
                         />
+                      </div>
+                      <div className="hidden print:block text-xs font-semibold text-slate-800 text-right whitespace-nowrap">
+                        ${(item.unitPrice || 0).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+                      </div>
+                    </div>
+
+                    {/* Discount */}
+                    <div>
+                      <div className="text-[9px] font-bold text-slate-400 uppercase tracking-wider mb-1 lg:hidden print:hidden">Discount</div>
+                      <div className="flex items-center gap-1 bg-slate-50 border border-slate-200 rounded px-1 py-1 focus-within:border-amber-400 focus-within:bg-white transition-colors print:hidden">
+                        <input
+                          type="number"
+                          step="0.01"
+                          value={item.discount !== undefined && item.discount !== null ? item.discount : ""}
+                          onChange={(e) => handleItemChange(area.id, item.id, "discount", e.target.value)}
+                          className="w-full bg-transparent text-xs font-semibold text-slate-800 text-right outline-none placeholder:text-slate-300"
+                          placeholder="0"
+                        />
+                        <button
+                          type="button"
+                          onClick={() => handleItemChange(area.id, item.id, "discountType", (item.discountType || "%") === "%" ? "$" : "%")}
+                          className="text-[10px] font-extrabold text-amber-700 hover:bg-amber-100 bg-amber-50 px-1 py-0.5 rounded border border-amber-200 transition-colors shrink-0 cursor-pointer"
+                          title="Click to toggle between % and $"
+                        >
+                          {item.discountType || "%"}
+                        </button>
+                      </div>
+                      <div className="hidden print:block text-xs font-semibold text-amber-800 text-right whitespace-nowrap">
+                        {item.discount ? `${item.discount}${item.discountType || "%"}` : "-"}
                       </div>
                     </div>
 
                     {/* Line Total */}
-                    <div className="text-right lg:pr-4">
+                    <div className="text-right lg:pr-2">
                       <div className="text-[9px] font-bold text-slate-400 uppercase tracking-wider mb-1 lg:hidden print:hidden">Line Total</div>
-                      <div className="text-sm print:text-sm font-bold text-slate-900 bg-slate-50 py-1.5 px-3 rounded border border-slate-100 print:bg-transparent print:border-none print:px-0">
-                        ${(item.quantity * item.unitPrice).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+                      <div className="text-sm print:hidden font-bold text-slate-900 bg-slate-50 py-1.5 px-2 rounded border border-slate-100">
+                        ${getItemTotal(item).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+                      </div>
+                      <div className="hidden print:block text-xs font-bold text-slate-900 text-right whitespace-nowrap">
+                        ${getItemTotal(item).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
                       </div>
                     </div>
 
@@ -670,11 +777,58 @@ export default function SpecbooksQuoteTemplate({ initialData, clients = [], onSa
         </div>
 
         {/* GRAND TOTAL SUMMARY */}
-        <footer className="bg-slate-900 text-white p-8 lg:p-12 mt-8">
+        <footer className="bg-slate-900 text-white p-8 lg:p-12 print:p-4 print:mt-4 print:break-inside-avoid mt-8">
           <div className="flex flex-col lg:flex-row justify-between items-center gap-8 print:flex-row">
-            <div className="text-slate-400 text-sm max-w-md">
-              <p>Prices are valid for 30 days. Please review all specifications carefully. Lead times vary by product and availability.</p>
+            
+            {/* Left Corner: Small Rectangle with Payment QR Code */}
+            <div className="bg-white text-slate-900 p-4 rounded-xl border border-slate-200 shadow-md flex items-center gap-4 shrink-0 print:border-slate-300">
+              {status === "Paid" ? (
+                <div className="flex flex-col items-center justify-center p-3 text-center w-36 h-36 bg-emerald-50 rounded-lg border border-emerald-200">
+                  <div className="w-10 h-10 rounded-full bg-emerald-100 flex items-center justify-center mb-1">
+                    <svg className="w-6 h-6 text-emerald-700" fill="none" stroke="currentColor" strokeWidth="3" viewBox="0 0 24 24">
+                      <path strokeLinecap="round" strokeLinejoin="round" d="M5 13l4 4L19 7" />
+                    </svg>
+                  </div>
+                  <span className="text-xs font-black text-emerald-800 uppercase tracking-wider">Paid in Full</span>
+                </div>
+              ) : (
+                <>
+                  <div className="p-2 bg-white rounded-lg border border-slate-200 shadow-sm flex items-center justify-center">
+                    <QRCodeSVG 
+                      value={effectivePaymentUrl} 
+                      size={140} 
+                      level="L" 
+                      includeMargin={true}
+                      marginSize={2}
+                      shapeRendering="crispEdges"
+                      fgColor="#000000"
+                      bgColor="#ffffff"
+                      style={{ width: "140px", height: "140px", display: "block" }}
+                    />
+                  </div>
+                  <div className="flex flex-col justify-center max-w-[150px]">
+                    <span className="text-xs font-extrabold text-slate-900 uppercase tracking-wider flex items-center gap-1.5">
+                      💳 Scan to Pay
+                    </span>
+                    <span className="text-[10px] text-slate-500 font-medium leading-relaxed mt-1">
+                      Scan with smartphone camera to pay online.
+                    </span>
+                    {stripeUrl && (
+                      <a 
+                        href={stripeUrl} 
+                        target="_blank" 
+                        rel="noopener noreferrer" 
+                        className="text-[10px] font-bold text-blue-600 hover:underline mt-1.5 truncate"
+                      >
+                        Payment link →
+                      </a>
+                    )}
+                  </div>
+                </>
+              )}
             </div>
+
+            {/* Right Corner: Grand Total Box */}
             <div className="bg-white/10 rounded-xl p-6 min-w-[300px] border border-white/20 space-y-3">
               <div className="flex justify-between items-center text-slate-300 text-xs font-bold uppercase tracking-widest">
                 <span>Subtotal</span>
@@ -689,8 +843,14 @@ export default function SpecbooksQuoteTemplate({ initialData, clients = [], onSa
                 <span className="text-2xl font-black text-white">${grandTotal.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</span>
               </div>
             </div>
+
           </div>
         </footer>
+
+        {/* Footer Terms Note placed cleanly at bottom of page */}
+        <div className="text-center text-xs text-slate-500 font-medium mt-4 print:mt-3 print:mb-2 print:break-inside-avoid">
+          <p>Prices valid for 30 days. Please review all specifications carefully. Lead times vary by product and availability.</p>
+        </div>
 
       </div>
 

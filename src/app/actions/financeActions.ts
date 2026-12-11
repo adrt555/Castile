@@ -2,6 +2,10 @@
 
 import prisma from "@/lib/prisma";
 import { crmProducts } from "@/lib/crmProducts";
+import laufenProducts from "@/lib/laufenProducts.json";
+import bathonomyProducts from "@/lib/bathonomyProducts.json";
+
+const allCat = [...crmProducts, ...(laufenProducts as any[]), ...(bathonomyProducts as any[])];
 
 export async function getFinanceSummary() {
     let orders: any[] = [];
@@ -24,7 +28,7 @@ export async function getFinanceSummary() {
         totalRevenue += order.subtotal || 0;
         if (order.items) {
             order.items.forEach((item: any) => {
-                const catItem = crmProducts.find(p => p.name.includes(item.productName) || p.id === item.productId);
+                const catItem = allCat.find(p => p.name.includes(item.productName) || p.id === item.productId || (p.sku && p.sku === item.productId));
                 const costBasis = catItem ? catItem.costPricePerSqft : 2.00;
                 totalCosts += (costBasis * (item.quantitySqft || 0));
             });

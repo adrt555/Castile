@@ -1,6 +1,7 @@
 "use client";
 import React from "react";
 import { QRCodeSVG } from "qrcode.react";
+import { formatClientEmail } from "@/lib/types";
 
 interface PrintItem {
     productName: string;
@@ -78,6 +79,8 @@ export default function QuotePrintTemplate({
                 skuToken.startsWith('COF') ||  // Bathonomy shower/drain
                 skuToken.startsWith('JUM') ||  // Bathonomy faucet/sink
                 skuToken.startsWith('BAT') ||  // Bathonomy vanity
+                skuToken.startsWith('KRE') ||  // Bathonomy / Karton Republic vanity
+                skuToken.startsWith('VAR') ||  // Bathonomy vanity
                 skuToken.startsWith('A3') ||   // Roca sinks/toilets
                 skuToken.startsWith('A2') ||   // Roca top washbasins
                 skuToken.startsWith('A8')      // Roca seats/accessories
@@ -123,7 +126,7 @@ export default function QuotePrintTemplate({
     const fmt = (d: Date) =>
         d.toLocaleDateString("en-US", { year: "numeric", month: "2-digit", day: "2-digit" });
 
-    const uniqueRooms = Array.from(new Set(fixedItems.map(i => i.room || 'General')));
+    const uniqueRooms = Array.from(new Set(fixedItems.map(i => (i.room || 'General').trim())));
     const hasMultipleRooms = uniqueRooms.length > 1;
 
     return (
@@ -159,69 +162,70 @@ export default function QuotePrintTemplate({
                     content: "Page " counter(page);
                 }
                 @page {
-                    size: auto;
-                    margin: 0mm;
+                    size: letter;
+                    margin: 0;
                 }
                 body {
-                    margin: 0.8cm !important;
+                    margin: 0.4in !important;
                 }
                 .print-header {
                     display: flex;
                     justify-content: space-between;
                     align-items: flex-start;
-                    margin-bottom: 24px;
+                    margin-bottom: 10px;
+                    margin-top: -12px;
                 }
                 .company-block { text-align: right; font-family: 'Helvetica Neue', Helvetica, Arial, sans-serif; }
                 .company-name {
-                    font-size: 14px; font-weight: 700; color: #1a1a1a; margin-top: 5px; margin-bottom: 2px;
+                    font-size: 13px; font-weight: 700; color: #1a1a1a; margin-top: 2px; margin-bottom: 2px;
                 }
-                .company-sub { font-size: 12px; color: #555; line-height: 1.4; }
+                .company-sub { font-size: 11px; color: #555; line-height: 1.3; }
                 .email-link {
-                    color: #0066cc !important; text-decoration: underline; font-size: 12px; display: block; margin-bottom: 2px;
+                    color: #0066cc !important; text-decoration: underline; font-size: 11px; display: block; margin-bottom: 1px;
                 }
                 .phone-number {
-                    color: #555555; font-size: 12px;
+                    color: #555555; font-size: 11px;
                 }
                 .logo-block { text-align: left; }
                 .logo-img {
-                    width: 250px;
+                    width: 150px;
                     height: auto;
                     object-fit: contain;
                     mix-blend-mode: multiply;
                 }
                 .doc-title {
-                    font-size: 35px; font-weight: 800; letter-spacing: 0.05em;
-                    color: #000000; text-align: right; margin-bottom: 4px; line-height: 1;
+                    font-size: 30px; font-weight: 800; letter-spacing: 0.05em;
+                    color: #000000; text-align: right; margin-bottom: 2px; line-height: 1;
                 }
                 .meta-grid {
                     display: flex;
                     justify-content: space-between;
                     align-items: flex-start;
-                    margin-bottom: 24px;
-                    padding-bottom: 12px;
+                    margin-bottom: 10px;
+                    padding-bottom: 6px;
                     border-bottom: 1px solid #e5e7eb;
                 }
-                .bill-to-label { font-size: 11px; color: #888; text-transform: uppercase; letter-spacing: 0.08em; margin-bottom: 3px; }
-                .bill-name { font-size: 16px; font-weight: 700; color: #1a1a1a; margin-bottom: 2px; }
-                .bill-detail { font-size: 12px; color: #555; line-height: 1.4; }
+                .bill-to-label { font-size: 10px; color: #888; text-transform: uppercase; letter-spacing: 0.08em; margin-bottom: 2px; }
+                .bill-name { font-size: 14px; font-weight: 700; color: #1a1a1a; margin-bottom: 1px; }
+                .bill-detail { font-size: 11px; color: #555; line-height: 1.3; }
                 .meta-table { text-align: right; }
-                .meta-row { display: flex; justify-content: flex-end; gap: 12px; margin-bottom: 2px; }
-                .meta-label { font-size: 11px; text-transform: uppercase; letter-spacing: 0.07em; color: #888; width: 80px; text-align: right; }
-                .meta-value { font-size: 13px; font-weight: 600; color: #1a1a1a; width: 100px; text-align: right; }
+                .meta-row { display: flex; justify-content: flex-end; gap: 8px; margin-bottom: 1px; }
+                .meta-label { font-size: 10px; text-transform: uppercase; letter-spacing: 0.07em; color: #888; width: 70px; text-align: right; }
+                .meta-value { font-size: 11px; font-weight: 600; color: #1a1a1a; width: 90px; text-align: right; }
                 
                 .room-header {
                     background: #f8fafc;
-                    padding: 4px 8px;
+                    padding: 3px 6px;
                     border-left: 3px solid #2d7a6a;
-                    margin: 12px 0 6px 0;
-                    font-size: 11px;
+                    margin: 6px 0 4px 0;
+                    font-size: 10px;
                     font-weight: 800;
                     text-transform: uppercase;
                     letter-spacing: 0.05em;
                     color: #475569;
                 }
  
-                .items-table { width: 100%; border-collapse: collapse; margin-bottom: 10px; page-break-inside: auto; }
+                .items-table { width: 100%; border-collapse: collapse; margin-bottom: 6px; page-break-inside: auto; }
                 .items-table thead { display: table-header-group; }
                 .items-table thead tr {
                     background: transparent;
@@ -229,7 +233,7 @@ export default function QuotePrintTemplate({
                     border-bottom: 1px solid #e5e7eb;
                 }
                 .items-table thead th {
-                    padding: 6px 8px; font-size: 11px;
+                    padding: 4px 6px; font-size: 10px;
                     font-weight: 700; text-transform: uppercase;
                     letter-spacing: 0.08em; text-align: left;
                     color: #8c8c8c;
@@ -238,40 +242,40 @@ export default function QuotePrintTemplate({
                 .items-table tbody tr { border-bottom: 1px solid #f0f0f0; page-break-inside: avoid; page-break-after: auto; }
                 .items-table tbody tr:last-child { border-bottom: none; }
                 .items-table tbody td {
-                    padding: 10px 8px; font-size: 11px; color: #333;
-                    vertical-align: top;
+                    padding: 6px 6px; font-size: 10.5px; color: #333;
+                    vertical-align: middle;
                 }
                 .items-table tbody td.right { text-align: right; }
-                .item-name { font-size: 13px; font-weight: 700; margin-bottom: 1px; color: #1a1a1a; }
-                .item-sub { font-size: 10px; color: #888; text-transform: uppercase; margin-top: 2px; }
+                .item-name { font-size: 11.5px; font-weight: 700; margin-bottom: 1px; color: #1a1a1a; }
+                .item-sub { font-size: 9.5px; color: #888; text-transform: uppercase; margin-top: 1px; }
                 
-                .financials { display: flex; justify-content: space-between; margin-top: 8px; border-top: 1px solid #e5e7eb; page-break-inside: avoid; }
-                .financials-box { width: 280px; padding: 6px 0; }
-                .fin-row { display: flex; justify-content: space-between; padding: 3px 8px; font-size: 12px; color: #555; }
+                .financials { display: flex; justify-content: space-between; margin-top: 6px; border-top: 1px solid #e5e7eb; page-break-inside: avoid; }
+                .financials-box { width: 280px; padding: 4px 0; }
+                .fin-row { display: flex; justify-content: space-between; padding: 2px 6px; font-size: 11px; color: #555; }
                 .fin-row.discount { color: #2d7a6a; font-weight: 600; }
                 .fin-row.total {
                     border-top: 1px solid #e5e7eb;
                     color: #1a1a1a;
-                    font-weight: 800; font-size: 16px;
-                    margin-top: 4px;
-                    padding: 6px 8px 0 8px;
+                    font-weight: 800; font-size: 14px;
+                    margin-top: 3px;
+                    padding: 4px 6px 0 6px;
                 }
-                .terms-block { margin-top: 8px; border-top: 1px solid #e5e7eb; padding-top: 4px; page-break-inside: avoid; }
+                .terms-block { margin-top: 6px; border-top: 1px solid #e5e7eb; padding-top: 3px; page-break-inside: avoid; }
                 .terms-title { font-weight: 700; font-size: 10px; margin-bottom: 2px; text-transform: uppercase; letter-spacing: 0.05em; color: #666; }
-                .terms-text { font-size: 9.5px; color: #777; line-height: 1.3; }
-                .sig-block { margin-top: 50px; display: flex; justify-content: flex-end; page-break-inside: avoid; }
-                .sig-line { border-top: 1px solid #999; width: 180px; padding-top: 4px; text-align: center; font-size: 11px; color: #888; }
+                .terms-text { font-size: 9px; color: #777; line-height: 1.2; }
+                .sig-block { margin-top: 30px; display: flex; justify-content: flex-end; page-break-inside: avoid; }
+                .sig-line { border-top: 1px solid #999; width: 150px; padding-top: 3px; text-align: center; font-size: 10px; color: #888; }
                 .paid-stamp {
                     border: 3px double #10b981;
                     color: #10b981;
-                    font-size: 14px;
+                    font-size: 12px;
                     font-weight: 900;
                     text-transform: uppercase;
-                    padding: 3px 10px;
+                    padding: 2px 8px;
                     border-radius: 4px;
                     transform: rotate(-10deg);
                     opacity: 0.85;
-                    letter-spacing: 0.15em;
+                    letter-spacing: 0.12em;
                     font-family: 'Courier New', Courier, monospace;
                     pointer-events: none;
                     z-index: 10;
@@ -280,6 +284,7 @@ export default function QuotePrintTemplate({
                     display: inline-block;
                 }
             `}</style>
+
 
             {templateType === 'project' ? (
                 /* ==================== PROJECT / SPECBOOKS STYLE ==================== */
@@ -323,8 +328,8 @@ export default function QuotePrintTemplate({
                             <div style={{ fontSize: '10px', fontWeight: 800, color: '#94a3b8', textTransform: 'uppercase', letterSpacing: '0.08em', marginBottom: '3px' }}>BILL TO</div>
                             <div style={{ fontSize: '13px', color: '#475569', fontWeight: 600 }}>{clientName}</div>
                             {clientCompany && <div style={{ fontSize: '11px', color: '#64748b' }}>{clientCompany}</div>}
-                            <div style={{ fontSize: '11px', color: '#64748b', marginTop: '1px' }}>{clientEmail}</div>
-                            <div style={{ fontSize: '11px', color: '#64748b' }}>{clientPhone}</div>
+                            {formatClientEmail(clientEmail) && <div style={{ fontSize: '11px', color: '#64748b', marginTop: '1px' }}>{clientEmail}</div>}
+                            {clientPhone && <div style={{ fontSize: '11px', color: '#64748b' }}>{clientPhone}</div>}
                         </div>
                     </div>
 
@@ -351,12 +356,19 @@ export default function QuotePrintTemplate({
                                         </tr>
                                     </thead>
                                     <tbody>
-                                        {fixedItems.filter(i => (i.room || 'General') === roomName).map((item, idx) => (
+                                        {fixedItems.filter(i => (i.room || 'General').trim() === roomName).map((item, idx) => (
                                             <tr key={idx} style={{ borderBottom: '1px solid #f1f5f9' }}>
                                                 <td style={{ padding: '6px 4px', verticalAlign: 'middle' }}>
-                                                    <div style={{ width: '36px', height: '36px', borderRadius: '4px', border: '1px solid #e2e8f0', overflow: 'hidden', display: 'flex', alignItems: 'center', justifyContent: 'center', backgroundColor: '#f8fafc' }}>
-                                                        {item.imageUrl ? (
-                                                            <img src={item.imageUrl} alt="" style={{ width: '100%', height: '100%', objectFit: 'cover' }} />
+                                                    <div style={{ width: '36px', height: '36px', borderRadius: '4px', border: '1px solid #e2e8f0', overflow: 'hidden', display: 'flex', alignItems: 'center', justifyContent: 'center', backgroundColor: '#f8fafc', flexShrink: 0 }}>
+                                                        {item.imageUrl && item.imageUrl !== '/products/placeholder.jpg' ? (
+                                                            <img 
+                                                                src={item.imageUrl} 
+                                                                alt="" 
+                                                                style={{ width: '100%', height: '100%', objectFit: 'cover', display: 'block' }} 
+                                                                onError={(e) => {
+                                                                    e.currentTarget.style.display = 'none';
+                                                                }}
+                                                            />
                                                         ) : (
                                                             <svg style={{ width: '16px', height: '16px', color: '#cbd5e1' }} fill="none" stroke="currentColor" strokeWidth="1.5" viewBox="0 0 24 24"><path d="M2.25 15.75l5.159-5.159a2.25 2.25 0 013.182 0l5.159 5.159m-1.5-1.5l1.409-1.409a2.25 2.25 0 013.182 0l2.909 2.909m-18 3.75h16.5a1.5 1.5 0 001.5-1.5V6a1.5 1.5 0 00-1.5-1.5H3.75A1.5 1.5 0 002.25 6v12a1.5 1.5 0 001.5 1.5zm10.5-11.25h.008v.008h-.008V8.25zm.375 0a.375.375 0 11-.75 0 .375.375 0 01.75 0z" /></svg>
                                                         )}
@@ -484,7 +496,7 @@ export default function QuotePrintTemplate({
                                         <div className="bill-detail">
                                             {clientCompany && <>{clientCompany}<br /></>}
                                             {billingAddress && <span style={{ whiteSpace: "pre-line" }}>{billingAddress}<br /></span>}
-                                            {clientEmail && <>{clientEmail}<br /></>}
+                                            {formatClientEmail(clientEmail) && <>{clientEmail}<br /></>}
                                             {clientPhone && <>{clientPhone}</>}
                                         </div>
                                     </div>
@@ -541,14 +553,34 @@ export default function QuotePrintTemplate({
                                             </tr>
                                         </thead>
                                         <tbody>
-                                            {fixedItems.filter(i => (i.room || 'General') === roomName).map((item, idx) => (
+                                            {fixedItems.filter(i => (i.room || 'General').trim() === roomName).map((item, idx) => (
                                                 <tr key={idx}>
-                                                    <td style={{ color: "#888" }}>{idx + 1}</td>
-                                                    <td>
-                                                        <div className="item-name">{item.productName}</div>
-                                                        {(item.colorName || item.size) && (
-                                                            <div className="item-sub">{[item.colorName, item.size].filter(Boolean).join(" • ")}</div>
-                                                        )}
+                                                    <td style={{ color: "#888", verticalAlign: "middle" }}>{idx + 1}</td>
+                                                    <td style={{ verticalAlign: "middle" }}>
+                                                        <div style={{ display: "flex", alignItems: "center", gap: "8px" }}>
+                                                            {item.imageUrl && item.imageUrl !== '/products/placeholder.jpg' && (
+                                                                <div style={{ width: "30px", height: "30px", borderRadius: "4px", border: "1px solid #e2e8f0", overflow: "hidden", flexShrink: 0, display: "flex", alignItems: "center", justifyContent: "center", backgroundColor: "#f8fafc" }}>
+                                                                    <img 
+                                                                        src={item.imageUrl} 
+                                                                        alt="" 
+                                                                        style={{ width: "100%", height: "100%", objectFit: "cover", display: "block" }} 
+                                                                        onError={(e) => { e.currentTarget.style.display = 'none'; }}
+                                                                    />
+                                                                </div>
+                                                            )}
+                                                            <div>
+                                                                <div className="item-name">{item.productName}</div>
+                                                                {([item.sku, item.colorName, item.size].some(Boolean)) && (
+                                                                    <div className="item-sub">
+                                                                        {[
+                                                                            item.sku && `SKU: ${item.sku}`,
+                                                                            item.colorName,
+                                                                            item.size
+                                                                        ].filter(Boolean).join(" • ")}
+                                                                    </div>
+                                                                )}
+                                                            </div>
+                                                        </div>
                                                     </td>
                                                     <td className="right">
                                                         {item.quantitySqft.toLocaleString()}
@@ -581,46 +613,47 @@ export default function QuotePrintTemplate({
                     <div className="financials" style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", marginTop: "12px", borderTop: "1px solid #e5e7eb", paddingTop: "8px" }}>
                         {/* Stripe QR Code Block */}
                         {documentType !== 'PURCHASE ORDER' ? (
-                            <div className="qr-block" style={{ border: "1px solid #e5e7eb", borderRadius: "8px", padding: "8px", display: "flex", flexDirection: "column", alignItems: "center", background: "#ffffff", width: "calc(3.8cm + 16px)", boxSizing: "border-box" }}>
+                            <div className="qr-block" style={{ border: "1px solid #e5e7eb", borderRadius: "8px", padding: "8px", display: "flex", flexDirection: "column", alignItems: "center", background: "#ffffff", width: "calc(3.0cm + 16px)", boxSizing: "border-box" }}>
                                 {isPaid ? (
-                                    <div style={{ display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", height: "calc(3.8cm + 28px)", textAlign: "center" }}>
-                                        <div style={{ width: "54px", height: "54px", borderRadius: "50%", backgroundColor: "#e6f4ea", display: "flex", alignItems: "center", justifyContent: "center", marginBottom: "8px" }}>
-                                            <svg style={{ width: "30px", height: "30px", color: "#137333" }} fill="none" stroke="currentColor" strokeWidth="3" viewBox="0 0 24 24">
+                                    <div style={{ display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", height: "calc(3.0cm + 16px)", textAlign: "center" }}>
+                                        <div style={{ width: "36px", height: "36px", borderRadius: "50%", backgroundColor: "#e6f4ea", display: "flex", alignItems: "center", justifyContent: "center", marginBottom: "4px" }}>
+                                            <svg style={{ width: "20px", height: "20px", color: "#137333" }} fill="none" stroke="currentColor" strokeWidth="3" viewBox="0 0 24 24">
                                                 <path strokeLinecap="round" strokeLinejoin="round" d="M5 13l4 4L19 7" />
                                             </svg>
                                         </div>
-                                        <div style={{ fontSize: "12px", fontWeight: 800, color: "#137333", textTransform: "uppercase", letterSpacing: "0.06em" }}>
+                                        <div style={{ fontSize: "10px", fontWeight: 800, color: "#137333", textTransform: "uppercase", letterSpacing: "0.06em" }}>
                                             Paid in Full
                                         </div>
-                                        <div style={{ fontSize: "9px", color: "#5f6368", marginTop: "4px" }}>
-                                            Thank you for your business!
+                                        <div style={{ fontSize: "8px", color: "#5f6368", marginTop: "2px" }}>
+                                            Thank you!
                                         </div>
                                     </div>
                                 ) : (
                                     <>
-                                        <div style={{ fontSize: "10px", fontWeight: 800, letterSpacing: "0.06em", color: "#1a1a1a", marginBottom: "6px", textTransform: "uppercase", textAlign: "center" }}>
+                                        <div style={{ fontSize: "9px", fontWeight: 800, letterSpacing: "0.06em", color: "#1a1a1a", marginBottom: "4px", textTransform: "uppercase", textAlign: "center" }}>
                                             Scan to Pay
                                         </div>
                                         {stripeUrl ? (
                                             <>
                                                 <QRCodeSVG 
                                                     value={stripeUrl} 
-                                                    size={380} 
-                                                    level="M" 
+                                                    size={140} 
+                                                    level="L" 
                                                     includeMargin={true} 
+                                                    marginSize={2}
                                                     shapeRendering="crispEdges"
-                                                    style={{ width: "3.8cm", height: "3.8cm", display: "block", shapeRendering: "crispEdges" }} 
+                                                    style={{ width: "3.0cm", height: "3.0cm", display: "block", shapeRendering: "crispEdges" }} 
                                                 />
                                                 <a 
                                                     href={stripeUrl} 
                                                     target="_blank" 
                                                     rel="noopener noreferrer" 
                                                     style={{ 
-                                                        fontSize: "11px", 
+                                                        fontSize: "9px", 
                                                         fontWeight: "bold", 
                                                         color: "#0066cc", 
                                                         textDecoration: "underline", 
-                                                        marginTop: "8px", 
+                                                        marginTop: "4px", 
                                                         textAlign: "center",
                                                         display: "block" 
                                                     }}
@@ -629,8 +662,8 @@ export default function QuotePrintTemplate({
                                                 </a>
                                             </>
                                         ) : (
-                                            <div style={{ width: "3.8cm", height: "3.8cm", display: "flex", alignItems: "center", justifyContent: "center", border: "1px dashed #ccc", borderRadius: "4px" }}>
-                                                <span style={{ fontSize: "10px", color: "#888", textAlign: "center" }}>Generating QR...</span>
+                                            <div style={{ width: "2.2cm", height: "2.2cm", display: "flex", alignItems: "center", justifyContent: "center", border: "1px dashed #ccc", borderRadius: "4px" }}>
+                                                <span style={{ fontSize: "8px", color: "#888", textAlign: "center" }}>Generating QR...</span>
                                             </div>
                                         )}
                                     </>

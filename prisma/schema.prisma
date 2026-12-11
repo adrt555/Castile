@@ -139,6 +139,8 @@ model ProjectItem {
   quantity    Float
   unit        String      @default("SQFT")
   unitPrice   Float
+  discount    Float?      @default(0)
+  discountType String?    @default("%")
   totalPrice  Float
   imageUrl    String?
 }
@@ -186,3 +188,34 @@ model KitchenQuoteItem {
   area         String?      // 'Kitchen' | 'Laundry' | 'Closet' | 'Bathroom'
   notes        String?
 }
+
+model Appointment {
+  id          String   @id @default(uuid())
+  name        String
+  email       String
+  phone       String
+  company     String?
+  projectType String?  // 'Residential' | 'Commercial' | 'Architecture / Design' | 'Other'
+  meetingType String?  // 'Showroom Consultation' | 'Virtual Video (Zoom)' | 'Phone Call'
+  date        String   // 'YYYY-MM-DD'
+  timeSlot    String   // '09:00 AM' | '10:00 AM' | '11:00 AM' | '01:00 PM' | '02:00 PM' | '03:00 PM'
+  duration    Int      @default(60) // 1 hour
+  status      String   @default("Pending") // 'Pending' | 'Confirmed' | 'Declined' | 'Completed'
+  notes       String?
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  @@unique([date, timeSlot])
+}
+
+model ContactInquiry {
+  id          String   @id @default(uuid())
+  name        String
+  email       String
+  phone       String?
+  company     String?
+  projectType String?
+  message     String
+  status      String   @default("New") // 'New' | 'Replied' | 'Archived'
+  createdAt   DateTime @default(now())
+}

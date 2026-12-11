@@ -29,18 +29,43 @@ export async function POST(req: Request) {
       try {
         if (docType === 'PURCHASE ORDER') {
           // Update Purchase Order status in DB
-          await prisma.purchaseOrder.update({
-            where: { poNumber: quoteId },
-            data: { status: 'Received' },
+          const po = await prisma.purchaseOrder.findFirst({
+            where: {
+              OR: [{ poNumber: quoteId }, { id: quoteId }]
+            }
           });
-          console.log(`Purchase Order ${quoteId} updated to Received via webhook`);
+          if (po) {
+            await prisma.purchaseOrder.update({
+              where: { id: po.id },
+              data: { status: 'Received' },
+            });
+            console.log(`Purchase Order ${quoteId} updated to Received via webhook`);
+          }
         } else {
           // Update order status in DB
-          await prisma.order.update({
-            where: { id: quoteId },
-            data: { status: 'Paid' },
+          const clean = quoteId.replace(/^#/, '');
+          const parsedNum = parseInt(clean, 10);
+          const order = await prisma.order.findFirst({
+            where: {
+              OR: [
+                { id: clean },
+                ...(isNaN(parsedNum) ? [] : [{ orderNumber: parsedNum }])
+              ]
+            }
           });
-          console.log(`Order ${quoteId} updated to Paid via webhook`);
+          if (order) {
+            await prisma.order.update({
+              where: { id: order.id },
+              data: { status: 'Paid' },
+            });
+            if (order.clientId) {
+              await prisma.client.update({
+                where: { id: order.clientId },
+                data: { totalSpent: { increment: order.total } }
+              });
+            }
+            console.log(`Order ${quoteId} (ID: ${order.id}) updated to Paid via webhook`);
+          }
         }
       } catch (dbErr) {
         console.error('Database update failed:', dbErr);
