@@ -58,8 +58,8 @@ export default function Navbar() {
                 <div className="mx-auto max-w-[1400px] px-5 sm:px-8 h-[76px] sm:h-[88px] flex items-center justify-between gap-6">
                     {/* Brand */}
                     <Link href="/" className={`flex items-center gap-3 shrink-0 ${tone}`} aria-label="Castile home">
-                        <span className="relative block h-10 w-12 sm:h-12 sm:w-14">
-                            <Image src={overHero ? "/brand/castile-mark-light.webp" : "/brand/castile-mark-dark.webp"} alt="" fill sizes="56px" className="object-contain" priority />
+                        <span className="relative block h-10 w-[54px] sm:h-[52px] sm:w-[70px]">
+                            <Image src={overHero ? "/brand/castile-mark-light.webp" : "/brand/castile-mark-dark.webp"} alt="" fill sizes="70px" className="object-contain" priority />
                         </span>
                         <span className="flex flex-col leading-none">
                             <span className="font-caps text-[20px] sm:text-[26px] tracking-[0.16em] sm:tracking-[0.18em] font-semibold">CASTILE</span>
