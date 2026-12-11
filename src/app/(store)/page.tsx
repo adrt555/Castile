@@ -27,11 +27,11 @@ export default function Home() {
             {/* ===== HERO ===== */}
             <section className="relative h-[100svh] min-h-[640px] w-full overflow-hidden bg-charcoal">
                 <Image src={slide("riviere")} alt="Riviere porcelain by Roca in a living room" fill priority sizes="100vw" className="object-cover animate-kenburns" />
-                <div className="absolute inset-0 bg-gradient-to-r from-black/70 via-black/35 to-black/5" />
+                <div className="absolute inset-0 bg-gradient-to-r from-black/80 via-black/50 to-black/10" />
                 <div className="absolute inset-0 bg-gradient-to-t from-black/50 via-transparent to-transparent" />
                 <div className="relative z-10 mx-auto flex h-full max-w-[1400px] flex-col justify-end px-5 sm:px-8 pb-20 sm:pb-28">
                     <div className="max-w-2xl text-white animate-fade-in">
-                        <p className="eyebrow !text-gold-light mb-6">Porcelain Tile · Indoor &amp; Outdoor</p>
+                        <p className="eyebrow !text-gold-light mb-6 [text-shadow:0_1px_8px_rgba(0,0,0,.6)]">Porcelain Tile · Indoor &amp; Outdoor</p>
                         <h1 className="font-display text-[52px] sm:text-[88px] leading-[0.95] font-medium">
                             Surfaces that <em className="font-normal text-gold-light">outlast</em> the moment.
                         </h1>

@@ -148,8 +148,8 @@ function colorOf(tileTitle, collectionName) {
 // Very heavy originals (some are 10-20 MB) time out in the image optimizer. Keep a
 // compressed copy of the SAME Roca photo in /public/roca-cache and point to it.
 const CACHE_DIR = path.join(ROOT, 'public/roca-cache');
-const HEAVY = 4 * 1024 * 1024;
-async function localizeHeavy(urls) {
+const HEAVY = 300 * 1024;  // Vercel image optimization is off (quota), so ship light copies
+async function localizeHeavy(urls, wide = new Set()) {
     const sharp = require(path.join(ROOT, 'node_modules/sharp'));
     fs.mkdirSync(CACHE_DIR, { recursive: true });
     const map = {};
@@ -158,14 +158,15 @@ async function localizeHeavy(urls) {
     async function worker() {
         while (i < list.length) {
             const u = list[i++];
-            const name = crypto.createHash('sha1').update(u).digest('hex').slice(0, 16) + '.webp';
+            const W = wide.has(u) ? 2000 : 1400;
+            const name = crypto.createHash('sha1').update(u + '@' + W).digest('hex').slice(0, 16) + '.webp';
             const file = path.join(CACHE_DIR, name);
             if (fs.existsSync(file)) { map[u] = '/roca-cache/' + name; continue; }
             try {
                 const head = await fetch(u, { method: 'HEAD', headers: { 'User-Agent': 'Mozilla/5.0' } });
                 if (+(head.headers.get('content-length') || 0) <= HEAVY) continue;
                 const buf = Buffer.from(await (await fetch(u, { headers: { 'User-Agent': 'Mozilla/5.0' } })).arrayBuffer());
-                await sharp(buf).rotate().resize({ width: 1800, height: 1800, fit: 'inside', withoutEnlargement: true }).webp({ quality: 82 }).toFile(file);
+                await sharp(buf).rotate().resize({ width: W, height: W, fit: 'inside', withoutEnlargement: true }).webp({ quality: 78 }).toFile(file);
                 map[u] = '/roca-cache/' + name;
             } catch (e) { console.warn('  could not localize', u, e.message); }
         }
@@ -252,7 +253,8 @@ async function main() {
 
     if (!process.argv.includes('--no-localize')) {
         const all = new Set(out.flatMap(c => [c.heroImage, ...c.slides, ...c.projects.map(p => p.image), ...c.tiles.map(t => t.image)]));
-        const map = await localizeHeavy(all);
+        const wide = new Set(out.flatMap(c => [c.heroImage, ...c.slides]));
+        const map = await localizeHeavy(all, wide);
         const sw = u => map[u] || u;
         for (const c of out) {
             c.heroImage = sw(c.heroImage); c.slides = c.slides.map(sw);

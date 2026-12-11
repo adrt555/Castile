@@ -2,6 +2,9 @@ import type { NextConfig } from "next";
 
 const nextConfig: NextConfig = {
   images: {
+    // Vercel's image-optimization quota is exhausted (402 OPTIMIZED_IMAGE_REQUEST_PAYMENT_REQUIRED).
+    // Serve files directly; heavy Roca photos are pre-compressed into /public/roca-cache.
+    unoptimized: true,
     remotePatterns: [
       {
         protocol: 'https',

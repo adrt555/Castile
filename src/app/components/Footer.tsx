@@ -46,7 +46,7 @@ export default function Footer() {
             <div className="mx-auto max-w-[1400px] px-5 sm:px-8 py-16 grid grid-cols-2 lg:grid-cols-[1.6fr_1fr_1fr_1.2fr] gap-10">
                 <div className="col-span-2 lg:col-span-1">
                     <Link href="/" className="flex items-center gap-3 text-white">
-                        <span className="relative block h-11 w-14"><Image src="/brand/castile-mark-light.png" alt="" fill sizes="56px" className="object-contain" /></span>
+                        <span className="relative block h-11 w-14"><Image src="/brand/castile-mark-light.webp" alt="" fill sizes="56px" className="object-contain" /></span>
                         <span className="font-caps text-2xl tracking-[0.18em] font-semibold">CASTILE</span>
                     </Link>
                     <p className="mt-6 max-w-sm text-sm leading-relaxed text-white/60">

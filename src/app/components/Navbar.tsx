@@ -52,14 +52,14 @@ export default function Navbar() {
         <>
             <header
                 className={`fixed inset-x-0 top-0 z-50 transition-all duration-500 ${overHero
-                    ? "bg-gradient-to-b from-black/55 to-transparent"
+                    ? "bg-gradient-to-b from-black/70 via-black/30 to-transparent"
                     : "bg-ivory/95 backdrop-blur-md border-b border-line shadow-[0_1px_0_rgba(0,0,0,0.02)]"}`}
             >
                 <div className="mx-auto max-w-[1400px] px-5 sm:px-8 h-[76px] sm:h-[88px] flex items-center justify-between gap-6">
                     {/* Brand */}
                     <Link href="/" className={`flex items-center gap-3 shrink-0 ${tone}`} aria-label="Castile home">
                         <span className="relative block h-10 w-12 sm:h-12 sm:w-14">
-                            <Image src={overHero ? "/brand/castile-mark-light.png" : "/brand/castile-mark-dark.png"} alt="" fill sizes="56px" className="object-contain" priority />
+                            <Image src={overHero ? "/brand/castile-mark-light.webp" : "/brand/castile-mark-dark.webp"} alt="" fill sizes="56px" className="object-contain" priority />
                         </span>
                         <span className="flex flex-col leading-none">
                             <span className="font-caps text-[20px] sm:text-[26px] tracking-[0.16em] sm:tracking-[0.18em] font-semibold">CASTILE</span>
