@@ -12,7 +12,7 @@ export async function generateMetadata({ params }: { params: Promise<{ id: strin
     const p = getProduct(id);
     if (!p) return { title: "Collection not found | Castile" };
     return {
-        title: `${p.name} — ${p.category} | Castile`,
+        title: `${p.name}${p.category ? `, ${p.category}` : ""} | Castile`,
         description: `${p.description.slice(0, 150)}`,
         openGraph: { images: [p.image] },
     };

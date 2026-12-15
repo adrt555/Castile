@@ -10,9 +10,8 @@ const SLOTS = ["09:00 AM", "10:00 AM", "11:00 AM", "01:00 PM", "02:00 PM", "03:0
 
 const T = {
     es: {
-        eyebrow: "Agenda tu cita",
-        title: "Una hora, dedicada a tu proyecto.",
-        intro: "Reserva una consulta privada de una hora con Adrian Castilla. Traemos las piezas reales para que veas color, textura y formato antes de decidir.",
+        title: "Reserva una hora para ver las piezas reales.",
+        intro: "Adrian Castilla tendrá las piezas listas para que veas color, textura y tamaño antes de decidir.",
         interest: "¿Qué estás buscando?",
         interests: ["Porcelain Tile", "Indoor & Outdoor", "Keystone", "Coral Stone", "Aún no lo sé"],
         format: "¿Cómo prefieres reunirte?",
@@ -35,20 +34,19 @@ const T = {
         details: "Tus datos",
         name: "Nombre completo", phone: "Teléfono", email: "Email", company: "Empresa (opcional)",
         notes: "Cuéntanos del proyecto (metros, fechas, colección que te gustó…)",
-        submit: "Confirmar solicitud", sending: "Enviando…",
+        submit: "Solicitar cita", sending: "Enviando…",
         required: "Completa nombre, teléfono, email, día y hora.",
-        doneTitle: "¡Solicitud recibida!",
+        doneTitle: "Solicitud recibida",
         doneBody: "Adrian te confirmará la cita por teléfono o email en breve.",
         addCal: "Añadir al calendario", another: "Hacer otra reserva",
         or: "¿Prefieres hablar ahora?", call: "Llamar", whatsapp: "Mensaje de texto",
-        weekdays: "Lunes a viernes · citas de 1 hora",
+        weekdays: "Lunes a viernes, citas de 1 hora",
         interestedIn: "Interesado en",
         hint: "Respondemos el mismo día hábil.",
     },
     en: {
-        eyebrow: "Scan to book",
-        title: "One hour, devoted to your project.",
-        intro: "Book a private one-hour consultation with Adrian Castilla. We bring the real pieces so you can judge color, texture and format before you decide.",
+        title: "Book an hour to see the real tile.",
+        intro: "Adrian Castilla will have the pieces ready so you can judge color, texture and size before you decide.",
         interest: "What are you looking for?",
         interests: ["Porcelain Tile", "Indoor & Outdoor", "Keystone", "Coral Stone", "Not sure yet"],
         format: "How would you like to meet?",
@@ -73,11 +71,11 @@ const T = {
         notes: "Tell us about the project (square feet, timing, a collection you liked…)",
         submit: "Request appointment", sending: "Sending…",
         required: "Please complete name, phone, email, day and time.",
-        doneTitle: "Request received!",
+        doneTitle: "Request received",
         doneBody: "Adrian will confirm your appointment by phone or email shortly.",
         addCal: "Add to calendar", another: "Book another time",
         or: "Rather talk now?", call: "Call", whatsapp: "Text us",
-        weekdays: "Monday to Friday · 1-hour appointments",
+        weekdays: "Monday to Friday, 1-hour appointments",
         interestedIn: "Interested in",
         hint: "We reply the same business day.",
     },
@@ -206,21 +204,21 @@ export default function BookingClient({ collection, color, heroImage }: { collec
             {/* Header */}
             <section className="relative pt-[76px] sm:pt-[88px]">
                 <div className="relative h-[300px] sm:h-[380px] overflow-hidden bg-charcoal">
-                    {heroImage && <Image src={heroImage} alt="" fill priority sizes="100vw" className="object-cover opacity-70 animate-kenburns" />}
+                    {heroImage && <Image src={heroImage} alt="" fill priority sizes="100vw" className="object-cover opacity-70" />}
                     <div className="absolute inset-0 bg-gradient-to-t from-charcoal via-charcoal/40 to-transparent" />
                     <div className="absolute inset-x-0 bottom-0 mx-auto max-w-3xl px-5 sm:px-8 pb-10 text-white">
                         <div className="flex items-center justify-between mb-5">
-                            <p className="eyebrow !text-gold-light">{t.eyebrow}</p>
-                            <div className="flex border border-white/40 text-[11px] font-caps tracking-[0.2em]" role="group" aria-label="Language">
+                            <span />
+                            <div className="flex border border-white/60 text-[15px]" role="group" aria-label="Language">
                                 {(["es", "en"] as Lang[]).map(l => (
                                     <button key={l} type="button" onClick={() => setLang(l)}
                                         className={`px-3 py-1.5 cursor-pointer transition-colors ${lang === l ? "bg-white text-ink" : "text-white/80 hover:text-white"}`}>
-                                        {l.toUpperCase()}
+                                        {l === "es" ? "Español" : "English"}
                                     </button>
                                 ))}
                             </div>
                         </div>
-                        <h1 className="font-display text-[40px] sm:text-6xl leading-[1.02] font-medium">{t.title}</h1>
+                        <h1 className="font-display text-[38px] sm:text-[56px] leading-[1.05]">{t.title}</h1>
                     </div>
                 </div>
             </section>
@@ -228,10 +226,10 @@ export default function BookingClient({ collection, color, heroImage }: { collec
             <div className="mx-auto max-w-3xl px-5 sm:px-8 pb-24">
                 {status === "done" ? (
                     <div className="py-16 text-center animate-fade-in">
-                        <div className="mx-auto mb-8 h-16 w-16 rounded-full border border-gold flex items-center justify-center text-gold">
+                        <div className="mx-auto mb-8 h-16 w-16 rounded-full bg-ink flex items-center justify-center text-white">
                             <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6"><path d="m5 12.5 4.5 4.5L19 7.5" /></svg>
                         </div>
-                        <h2 className="font-display text-5xl text-ink">{t.doneTitle}</h2>
+                        <h2 className="font-display text-[40px] text-ink">{t.doneTitle}</h2>
                         <p className="mt-4 text-stone">{t.doneBody}</p>
                         <div className="mt-10 border-y border-line py-6 grid sm:grid-cols-3 gap-4 text-left sm:text-center">
                             <div><p className="eyebrow mb-1">{lang === "es" ? "Día" : "Day"}</p><p className="font-display text-2xl capitalize">{prettyDate}</p></div>
@@ -248,8 +246,8 @@ export default function BookingClient({ collection, color, heroImage }: { collec
                         <p className="text-stone text-[17px] leading-relaxed">{t.intro}</p>
                         {collection && (
                             <p className="mt-5 inline-flex items-center gap-2 border border-gold/40 bg-white px-4 py-2 text-sm text-ink">
-                                <span className="text-gold font-caps text-[10px] tracking-[0.25em]">{t.interestedIn}</span>
-                                {collection}{color ? ` · ${color}` : ""}
+                                <span className="text-stone">{t.interestedIn}</span>
+                                {collection}{color ? `, ${color}` : ""}
                             </p>
                         )}
 
@@ -261,7 +259,7 @@ export default function BookingClient({ collection, color, heroImage }: { collec
                                     return (
                                         <button key={label} type="button" aria-pressed={on}
                                             onClick={() => setInterests(v => on ? v.filter(x => x !== i) : [...v, i])}
-                                            className={`px-5 py-3 border text-sm transition-all cursor-pointer ${on ? "bg-ink border-ink text-white" : "bg-white border-line text-ink hover:border-gold"}`}>
+                                            className={`px-5 py-3 border text-sm transition-all cursor-pointer ${on ? "bg-ink border-ink text-white" : "bg-white border-line text-ink hover:border-ink"}`}>
                                             {label}
                                         </button>
                                     );
@@ -274,9 +272,9 @@ export default function BookingClient({ collection, color, heroImage }: { collec
                             <div className="grid sm:grid-cols-2 gap-2.5">
                                 {t.formats.map((f, i) => (
                                     <button key={f.v} type="button" onClick={() => setFormat(i)} aria-pressed={format === i}
-                                        className={`text-left p-4 border transition-all cursor-pointer ${format === i ? "border-gold bg-white shadow-[inset_0_0_0_1px_var(--color-gold)]" : "border-line bg-white/60 hover:border-gold/60"}`}>
+                                        className={`text-left p-4 border transition-all cursor-pointer ${format === i ? "border-ink bg-white ring-1 ring-ink" : "border-line bg-white hover:border-ink"}`}>
                                         <span className="block font-display text-[22px] text-ink leading-tight">{f.l}</span>
-                                        <span className="block text-[13px] text-stone mt-1">{f.d}</span>
+                                        <span className="block text-[15px] text-stone mt-1">{f.d}</span>
                                     </button>
                                 ))}
                             </div>
@@ -284,7 +282,7 @@ export default function BookingClient({ collection, color, heroImage }: { collec
                                 <span className="eyebrow !text-stone">{t.project}</span>
                                 {t.projects.map((p, i) => (
                                     <label key={p.v} className="inline-flex items-center gap-2 text-sm text-ink cursor-pointer">
-                                        <input type="radio" name="project" checked={project === i} onChange={() => setProject(i)} className="accent-[var(--color-gold)]" />
+                                        <input type="radio" name="project" checked={project === i} onChange={() => setProject(i)} className="h-4 w-4 accent-[var(--color-ink)]" />
                                         {p.l}
                                     </label>
                                 ))}
@@ -298,16 +296,16 @@ export default function BookingClient({ collection, color, heroImage }: { collec
                                     const v = ymd(d), on = v === date, l = dayLabel(d);
                                     return (
                                         <button key={v} type="button" onClick={() => setDate(v)} aria-pressed={on}
-                                            className={`snap-start shrink-0 w-[68px] py-3 border text-center transition-all cursor-pointer ${on ? "bg-ink border-ink text-white" : "bg-white border-line text-ink hover:border-gold"}`}>
-                                            <span className={`block text-[10px] uppercase tracking-[0.18em] ${on ? "text-gold-light" : "text-stone"}`}>{l.wd}</span>
+                                            className={`snap-start shrink-0 w-[68px] py-3 border text-center transition-all cursor-pointer ${on ? "bg-ink border-ink text-white" : "bg-white border-line text-ink hover:border-ink"}`}>
+                                            <span className={`block text-[14px] capitalize ${on ? "text-gold-light" : "text-stone"}`}>{l.wd}</span>
                                             <span className="block font-display text-[28px] leading-none my-1">{l.day}</span>
-                                            <span className={`block text-[10px] uppercase tracking-[0.18em] ${on ? "text-white/70" : "text-mist"}`}>{l.mon}</span>
+                                            <span className={`block text-[14px] capitalize ${on ? "text-white/70" : "text-mist"}`}>{l.mon}</span>
                                         </button>
                                     );
                                 })}
                             </div>
 
-                            <p className="eyebrow !text-stone mt-7 mb-3">{t.time} · <span className="normal-case tracking-normal font-body text-[13px] capitalize">{prettyDate}</span></p>
+                            <p className="eyebrow !text-stone mt-7 mb-3">{t.time}, <span className="font-normal">{prettyDate}</span></p>
                             {booked === null ? (
                                 <p className="text-sm text-stone">{t.loading}</p>
                             ) : openSlots.length === 0 ? (
@@ -318,7 +316,7 @@ export default function BookingClient({ collection, color, heroImage }: { collec
                                         const open = slotOpen(s), on = slot === s;
                                         return (
                                             <button key={s} type="button" disabled={!open} onClick={() => setSlot(s)} aria-pressed={on}
-                                                className={`py-3.5 border text-[15px] transition-all ${!open ? "border-line/60 text-mist/60 line-through cursor-not-allowed bg-transparent" : on ? "bg-gold border-gold text-white cursor-pointer" : "bg-white border-line text-ink hover:border-gold cursor-pointer"}`}>
+                                                className={`py-3.5 border text-[15px] transition-all ${!open ? "border-line/60 text-mist/60 line-through cursor-not-allowed bg-transparent" : on ? "bg-ink border-ink text-white cursor-pointer" : "bg-white border-line text-ink hover:border-ink cursor-pointer"}`}>
                                                 {s}
                                             </button>
                                         );
@@ -340,11 +338,11 @@ export default function BookingClient({ collection, color, heroImage }: { collec
 
                         {error && <p className="mt-6 border-l-2 border-red-700 bg-red-50 px-4 py-3 text-sm text-red-800" role="alert">{error}</p>}
 
-                        <div className="mt-10 sticky bottom-0 -mx-5 sm:mx-0 px-5 sm:px-0 py-4 bg-ivory/95 backdrop-blur border-t border-line sm:border-0 sm:static sm:bg-transparent sm:py-0">
-                            <button type="submit" disabled={status === "sending"} className="btn-gold w-full !py-5 text-[12.5px]">
-                                {status === "sending" ? t.sending : slot ? `${t.submit} · ${slot}` : t.submit}
+                        <div className="mt-10 sticky bottom-0 -mx-5 sm:mx-0 px-5 sm:px-0 py-4 bg-white border-t border-line sm:border-0 sm:static sm:bg-transparent sm:py-0">
+                            <button type="submit" disabled={status === "sending"} className="btn-ink w-full !py-5">
+                                {status === "sending" ? t.sending : slot ? `${t.submit}, ${slot}` : t.submit}
                             </button>
-                            <p className="mt-3 text-center text-xs text-stone">{t.hint}</p>
+                            <p className="mt-3 text-center text-[14px] text-stone">{t.hint}</p>
                         </div>
 
                         <div className="mt-14 border-t border-line pt-10 text-center">
@@ -354,8 +352,8 @@ export default function BookingClient({ collection, color, heroImage }: { collec
                                 <a href="sms:+17867814383" className="btn-outline !px-6">{t.whatsapp}</a>
                             </div>
                             <p className="mt-6 font-display text-2xl text-ink">Adrian Castilla</p>
-                            <p className="font-caps text-[10px] tracking-[0.3em] text-gold mt-1">Flooring Sales Expert</p>
-                            <p className="mt-3 text-sm text-stone">(786) 781-4383 · adrian@castileusa.com</p>
+                            <p className="text-stone mt-1">Flooring sales expert</p>
+                            <p className="mt-3 text-sm text-stone">(786) 781-4383, adrian@castileusa.com</p>
                         </div>
                     </form>
                 )}
@@ -367,8 +365,8 @@ export default function BookingClient({ collection, color, heroImage }: { collec
 function Step({ n, title, note, children }: { n: number; title: string; note?: string; children: React.ReactNode }) {
     return (
         <fieldset className="mt-12 min-w-0">
-            <legend className="w-full flex items-baseline gap-4 mb-5 border-b border-line pb-3">
-                <span className="font-display text-gold text-2xl italic">0{n}</span>
+            <legend className="w-full flex items-baseline gap-3 mb-5">
+                <span className="font-display text-[26px] sm:text-[30px] leading-tight text-ink">{n}.</span>
                 <span className="font-display text-[26px] sm:text-[30px] text-ink leading-tight">{title}</span>
                 {note && <span className="ml-auto hidden sm:block text-xs text-stone">{note}</span>}
             </legend>

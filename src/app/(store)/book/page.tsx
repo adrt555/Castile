@@ -3,8 +3,8 @@ import BookingClient from "./BookingClient";
 import { getProduct } from "../../data/products";
 
 export const metadata: Metadata = {
-    title: "Book a Consultation · Agenda tu cita | Castile",
-    description: "Book a private one-hour consultation with Castile: porcelain tile, indoor & outdoor, keystone and coral stone. Agenda tu cita.",
+    title: "Book a visit, agenda tu cita | Castile",
+    description: "Reserve an hour with Adrian Castilla to see real porcelain tile, keystone and coral stone. Agenda tu cita en español.",
 };
 
 export default async function BookPage({ searchParams }: { searchParams: Promise<{ collection?: string; color?: string }> }) {

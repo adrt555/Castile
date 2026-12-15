@@ -1,10 +1,11 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import Image from "next/image";
 import Link from "next/link";
 import { useCart } from "../../../../context/CartContext";
-import type { Product, PriceVariant } from "../../../data/products";
+import CollectionCard from "../../../components/CollectionCard";
+import { colorLabel, type Product, type PriceVariant } from "../../../data/products";
 
 const cleanSize = (s: string) => s.replace(/[″”]/g, '"').replace(/\s+/g, " ").trim();
 
@@ -18,10 +19,10 @@ function finishOf(name: string): string {
     if (/ ABS /.test(n)) return "Anti-slip";
     if (/ BG |BRIGHT|GLOSS/.test(n)) return "Bright";
     if (/ MG | MT |MATTE| UP /.test(n)) return "Matte";
-    return "Field";
+    return "";
 }
 function sizeOf(v: PriceVariant): string {
-    const m = (v.size || v.name).toUpperCase().match(/(\d+(?:[.,]\d+)?(?:\s\d\/\d)?)\s*"?\s*X\s*(\d+(?:[.,]\d+)?)/);
+    const m = (v.size || v.name).toUpperCase().match(/(\d+\s?\/\s?\d+|\d+(?:[.,]\d+)?(?:\s\d\/\d)?)\s*"?\s*X\s*(\d+\s?\/\s?\d+|\d+(?:[.,]\d+)?(?:\s\d\/\d)?)/);
     return m ? `${m[1]}" × ${m[2]}"` : (v.size || "").replace(/FIELD/i, "").trim();
 }
 
@@ -46,6 +47,13 @@ export default function ProductClient({ product, related }: { product: Product; 
     const [sqft, setSqft] = useState("");
     const [overage, setOverage] = useState(true);
     const [zoom, setZoom] = useState(false);
+
+    useEffect(() => {
+        if (!zoom) return;
+        const close = (e: KeyboardEvent) => { if (e.key === "Escape") setZoom(false); };
+        document.addEventListener("keydown", close);
+        return () => document.removeEventListener("keydown", close);
+    }, [zoom]);
 
     const face = faces.find(f => f.color === color) || faces[0];
     const tileInfo = product.tiles.filter(t => t.color === color);
@@ -78,7 +86,7 @@ export default function ProductClient({ product, related }: { product: Product; 
             name: variant.name,
             collection: product.name,
             color,
-            finish: finishOf(variant.name),
+            finish: finishOf(variant.name) || "Field",
             size: sizeOf(variant),
             image: variant.image || face?.image || product.tileImage,
             pricePerSqft: variant.pricePerSqft!,
@@ -97,27 +105,27 @@ export default function ProductClient({ product, related }: { product: Product; 
     const bookHref = `/book?collection=${encodeURIComponent(product.name)}&color=${encodeURIComponent(color)}`;
 
     return (
-        <div className="bg-ivory pt-[76px] sm:pt-[88px]">
-            <div className="mx-auto max-w-[1400px] px-5 sm:px-8">
+        <div className="bg-white pt-[76px] sm:pt-[88px]">
+            <div className="mx-auto max-w-[1440px] px-5 sm:px-8">
                 {/* Breadcrumb */}
-                <nav className="py-6 text-[12px] text-stone flex flex-wrap gap-2" aria-label="Breadcrumb">
-                    <Link href="/" className="hover:text-gold">Home</Link><span>/</span>
-                    <Link href="/products" className="hover:text-gold">Collections</Link><span>/</span>
-                    <Link href={`/products?look=${product.look}`} className="hover:text-gold">{product.look} look</Link><span>/</span>
+                <nav className="py-5 text-[14px] text-stone flex flex-wrap gap-2" aria-label="Breadcrumb">
+                    <Link href="/" className="hover:underline underline-offset-4">Home</Link><span>/</span>
+                    <Link href="/products" className="hover:underline underline-offset-4">Collections</Link><span>/</span>
+                    <Link href={`/products?look=${product.look}`} className="hover:underline underline-offset-4">{product.look} look</Link><span>/</span>
                     <span className="text-ink">{product.name}</span>
                 </nav>
 
-                <div className="grid lg:grid-cols-[1.25fr_1fr] gap-10 lg:gap-16 pb-24">
+                <div className="grid grid-cols-1 lg:grid-cols-[minmax(0,1.25fr)_minmax(0,1fr)] gap-10 lg:gap-16 pb-24">
                     {/* ===== Gallery ===== */}
-                    <div className="lg:sticky lg:top-[110px] self-start">
-                        <button type="button" onClick={() => setZoom(true)} className="relative block w-full aspect-square sm:aspect-[5/4] bg-paper border border-line overflow-hidden cursor-zoom-in group" aria-label="Enlarge image">
+                    <div className="min-w-0 lg:sticky lg:top-[110px] self-start">
+                        <button type="button" onClick={() => setZoom(true)} className="relative block w-full aspect-square sm:aspect-[5/4] bg-paper overflow-hidden cursor-zoom-in group" aria-label="Enlarge image">
                             {mainSrc && (
-                                <Image key={mainSrc} src={mainSrc} alt={view.kind === "tile" ? `${product.name} ${color} — real tile` : `${product.name} room scene`}
+                                <Image key={mainSrc} src={mainSrc} alt={view.kind === "tile" ? `${product.name} ${colorLabel(color)}, the actual tile` : `${product.name} room scene`}
                                     fill priority sizes="(min-width:1024px) 55vw, 100vw"
                                     className={`${view.kind === "tile" ? "object-contain p-6 sm:p-10" : "object-cover"} animate-fade-in`} />
                             )}
-                            <span className="absolute left-4 top-4 bg-ivory/90 border border-line px-3 py-1.5 font-caps text-[9.5px] tracking-[0.24em] text-ink">
-                                {view.kind === "tile" ? `${color} · actual piece` : "Room scene"}
+                            <span className="absolute left-0 bottom-0 bg-white pl-3 pr-4 py-2 text-[14px] text-ink">
+                                {view.kind === "tile" ? "Photo of the actual tile" : `${product.name} in a room`}
                             </span>
                         </button>
 
@@ -128,29 +136,27 @@ export default function ProductClient({ product, related }: { product: Product; 
                                 <Thumb key={s.src} src={s.src} active={view.kind === "scene" && view.src === s.src} onClick={() => setView({ kind: "scene", src: s.src, caption: s.caption })} />
                             ))}
                         </div>
-                        <p className="mt-3 text-[11px] text-mist">Photography: Roca Tile USA. Natural variation between pieces is normal; see samples in person before ordering.</p>
+                        <p className="mt-3 text-[14px] text-stone">Photos by Roca Tile USA. Pieces vary slightly from one another, so compare samples in person before you order.</p>
                     </div>
 
                     {/* ===== Details ===== */}
                     <div>
-                        <p className="eyebrow mb-4">{product.category}</p>
-                        <h1 className="font-display text-[56px] sm:text-[72px] leading-[0.92] text-ink">{product.name}</h1>
-                        {product.description && <p className="mt-6 text-[16.5px] leading-relaxed text-stone">{product.description}</p>}
-
-                        {/* Colors */}
-                        <div className="mt-10">
-                            <div className="flex items-baseline justify-between border-b border-line pb-3 mb-4">
-                                <h2 className="font-caps text-[11px] tracking-[0.28em] text-ink">Color</h2>
-                                <span className="font-display text-xl text-ink">{color}</span>
+                                                <h1 className="font-display text-[42px] sm:text-[56px] leading-[1.02] text-ink">{product.name}</h1>
+                        <p className="mt-3 text-[18px] text-stone">{product.category || `${product.look} look`}{product.fromPrice ? `, from $${product.fromPrice.toFixed(2)} per sq ft` : ""}</p>
+                                                {/* Colors */}
+                        <div className="mt-8">
+                            <div className="flex items-baseline gap-3 mb-3">
+                                <h2 className="text-[17px] font-semibold text-ink">Color</h2>
+                                <span className="text-[17px] text-stone">{colorLabel(color)}</span>
                             </div>
                             <div className="grid grid-cols-4 sm:grid-cols-5 gap-2.5">
                                 {faces.map(f => (
-                                    <button key={f.color} type="button" onClick={() => chooseColor(f.color)} aria-pressed={f.color === color} title={f.color}
-                                        className={`group text-left cursor-pointer`}>
-                                        <span className={`relative block aspect-square overflow-hidden bg-paper border transition-all ${f.color === color ? "border-ink ring-1 ring-ink" : "border-line group-hover:border-gold"}`}>
+                                    <button key={f.color} type="button" onClick={() => chooseColor(f.color)} aria-pressed={f.color === color} title={colorLabel(f.color)}
+                                        className="group flex flex-col justify-start text-left cursor-pointer">
+                                        <span className={`relative block aspect-square overflow-hidden bg-paper border transition-all ${f.color === color ? "border-ink ring-1 ring-ink" : "border-line group-hover:border-ink"}`}>
                                             {f.image && <Image src={f.image} alt={f.color} fill sizes="100px" className="object-cover" />}
                                         </span>
-                                        <span className={`mt-1.5 block text-[11.5px] leading-tight truncate ${f.color === color ? "text-ink" : "text-stone"}`}>{f.color}</span>
+                                        <span className={`mt-1.5 block text-[13.5px] leading-tight line-clamp-2 ${f.color === color ? "text-ink" : "text-stone"}`}>{colorLabel(f.color)}</span>
                                     </button>
                                 ))}
                             </div>
@@ -158,59 +164,57 @@ export default function ProductClient({ product, related }: { product: Product; 
 
                         {/* Format / price */}
                         <div className="mt-10">
-                            <div className="border-b border-line pb-3 mb-4">
-                                <h2 className="font-caps text-[11px] tracking-[0.28em] text-ink">Format</h2>
-                            </div>
+                            <h2 className="text-[17px] font-semibold text-ink mb-3">Size and finish</h2>
                             {options.length > 0 ? (
                                 <div className="space-y-2">
                                     {options.map(v => {
                                         const on = v.sku === variant?.sku;
                                         return (
                                             <button key={v.sku} type="button" onClick={() => setVariantSku(v.sku)} aria-pressed={on}
-                                                className={`w-full flex items-center justify-between gap-4 px-4 py-3.5 border text-left transition-all cursor-pointer ${on ? "border-ink bg-white" : "border-line bg-paper hover:border-gold"}`}>
+                                                className={`w-full flex items-center justify-between gap-4 px-4 py-3.5 border text-left transition-all cursor-pointer ${on ? "border-ink ring-1 ring-ink bg-white" : "border-line bg-white hover:border-ink"}`}>
                                                 <span>
-                                                    <span className="block text-[15px] text-ink">{sizeOf(v)} <span className="text-stone">· {finishOf(v.name)}</span></span>
-                                                    <span className="block text-[11px] text-mist mt-0.5 tracking-wide">SKU {v.sku}</span>
+                                                    <span className="block text-[16px] text-ink">{[sizeOf(v), finishOf(v.name).toLowerCase()].filter(Boolean).join(", ")}</span>
+                                                    <span className="block text-[14px] text-stone mt-0.5">SKU {v.sku}</span>
                                                 </span>
                                                 <span className="text-right whitespace-nowrap">
                                                     {v.pricePerSqft ? (
                                                         <>
-                                                            <span className="block font-display text-2xl text-ink">${v.pricePerSqft.toFixed(2)}<span className="text-sm text-stone font-body">/{v.uom === "PC" ? "pc" : "sf"}</span></span>
-                                                            {v.pricePerBox && v.sqftPerBox ? <span className="block text-[11px] text-stone">${v.pricePerBox.toFixed(2)} / box · {v.sqftPerBox} sf</span> : null}
+                                                            <span className="block text-[18px] font-semibold text-ink">${v.pricePerSqft.toFixed(2)}<span className="text-[14px] font-normal text-stone">/{v.uom === "PC" ? "piece" : "sq ft"}</span></span>
+                                                            {v.pricePerBox && v.sqftPerBox ? <span className="block text-[14px] text-stone">${v.pricePerBox.toFixed(2)} per box of {+v.sqftPerBox.toFixed(2)} sq ft</span> : null}
                                                         </>
-                                                    ) : <span className="text-xs text-stone">Price on request</span>}
+                                                    ) : <span className="text-[15px] text-stone">Price on request</span>}
                                                 </span>
                                             </button>
                                         );
                                     })}
                                 </div>
                             ) : (
-                                <div className="bg-paper border border-line p-5">
+                                <div className="bg-paper p-5">
                                     <ul className="text-[15px] text-ink space-y-1.5">
                                         {Array.from(new Set(tileInfo.flatMap(t => t.sizes.map(cleanSize)))).map(s => <li key={s}>{s}</li>)}
                                     </ul>
-                                    <p className="mt-3 text-[13px] text-stone">Pricing for this color is quoted personally. Book a consultation or call us for availability.</p>
+                                    <p className="mt-3 text-[15px] text-stone">We quote this color by hand. Call or book a visit for price and availability.</p>
                                 </div>
                             )}
                         </div>
 
                         {/* Calculator */}
                         {priced && (
-                            <div className="mt-8 bg-white border border-line p-5 sm:p-6">
+                            <div className="mt-8 bg-paper p-5 sm:p-6">
                                 <div className="flex flex-col sm:flex-row sm:items-end gap-4">
                                     <label className="flex-1">
-                                        <span className="font-caps text-[10px] tracking-[0.26em] text-gold">Area to cover (sq ft)</span>
-                                        <input inputMode="decimal" value={sqft} onChange={e => setSqft(e.target.value.replace(/[^\d.]/g, ""))} placeholder="e.g. 450" className="field mt-2" />
+                                        <span className="text-[17px] font-semibold text-ink">Area to cover, in square feet</span>
+                                        <input inputMode="decimal" value={sqft} onChange={e => setSqft(e.target.value.replace(/[^\d.]/g, ""))} placeholder="450" className="field mt-2" />
                                     </label>
-                                    <label className="inline-flex items-center gap-2 text-sm text-ink pb-3 cursor-pointer">
-                                        <input type="checkbox" checked={overage} onChange={e => setOverage(e.target.checked)} className="accent-[var(--color-gold)]" />
+                                    <label className="inline-flex items-center gap-2 text-[16px] text-ink pb-3.5 cursor-pointer">
+                                        <input type="checkbox" checked={overage} onChange={e => setOverage(e.target.checked)} className="h-4 w-4 accent-[var(--color-ink)]" />
                                         Add 10% for cuts
                                     </label>
                                 </div>
-                                <div className="mt-5 grid grid-cols-3 border-t border-line pt-4 text-center">
-                                    <div><p className="font-display text-3xl text-ink">{boxes || "—"}</p><p className="text-[11px] text-stone">boxes</p></div>
-                                    <div><p className="font-display text-3xl text-ink">{boxes ? (boxes * variant!.sqftPerBox!).toFixed(1) : "—"}</p><p className="text-[11px] text-stone">sq ft</p></div>
-                                    <div><p className="font-display text-3xl text-ink">{boxes ? `$${subtotal.toLocaleString("en-US", { maximumFractionDigits: 0 })}` : "—"}</p><p className="text-[11px] text-stone">before tax</p></div>
+                                <div className="mt-5 grid grid-cols-3 gap-4">
+                                    <div><p className="text-[24px] font-semibold text-ink">{boxes || "—"}</p><p className="text-[14px] text-stone">boxes</p></div>
+                                    <div><p className="text-[24px] font-semibold text-ink">{boxes ? (boxes * variant!.sqftPerBox!).toFixed(1) : "—"}</p><p className="text-[14px] text-stone">sq ft</p></div>
+                                    <div><p className="text-[24px] font-semibold text-ink">{boxes ? `$${subtotal.toLocaleString("en-US", { maximumFractionDigits: 0 })}` : "—"}</p><p className="text-[14px] text-stone">before tax</p></div>
                                 </div>
                             </div>
                         )}
@@ -218,25 +222,32 @@ export default function ProductClient({ product, related }: { product: Product; 
                         {/* CTAs */}
                         <div className="mt-8 grid sm:grid-cols-2 gap-3">
                             {priced ? (
-                                <button type="button" onClick={addToBag} className="btn-ink">Add {boxes > 1 ? `${boxes} boxes` : "to bag"}</button>
+                                <button type="button" onClick={addToBag} className="btn-ink">{boxes > 1 ? `Add ${boxes} boxes to bag` : "Add 1 box to bag"}</button>
                             ) : (
                                 <a href="tel:+17867814383" className="btn-ink">Call for pricing</a>
                             )}
-                            <Link href={bookHref} className="btn-outline">See it in person</Link>
+                            <Link href={bookHref} className="btn-outline">Book a visit to see it</Link>
                         </div>
-                        <p className="mt-4 text-[12.5px] text-stone">Free consultation · Delivery across Florida · Nationwide freight quotes</p>
+                        <p className="mt-4 text-[15px] leading-relaxed text-stone">Pickup or local delivery in Florida. Elsewhere, we quote freight before you pay. Questions? Call Adrian at <a href="tel:+17867814383" className="text-ink link-line whitespace-nowrap">(786) 781-4383</a>.</p>
+
+                        {product.description && (
+                            <div className="mt-12">
+                                <h2 className="text-[17px] font-semibold text-ink">About {product.name}</h2>
+                                <p className="mt-2 text-[17px] leading-relaxed text-stone">{product.description}</p>
+                            </div>
+                        )}
 
                         {/* Specs */}
                         <dl className="mt-12 border-t border-line">
                             {[
                                 ["Material", product.category],
                                 ["Look", product.look],
-                                ["Use", product.usage.join(" · ")],
-                                ["DCOF", product.dcof],
+                                ["Use", product.usage.join(", ")],
+                                ["Slip rating (DCOF)", product.dcof],
                                 ["Thickness", product.thickness],
                                 ["SKU (this color)", (tileInfo.flatMap(t => t.skus).join(", ")) || null],
                             ].filter(([, v]) => v).map(([k, v]) => (
-                                <div key={k as string} className="grid grid-cols-[140px_1fr] gap-4 py-3.5 border-b border-line text-[14px]">
+                                <div key={k as string} className="grid grid-cols-[140px_1fr] gap-4 py-3.5 border-b border-line text-[16px]">
                                     <dt className="text-stone">{k}</dt>
                                     <dd className="text-ink break-words">{v}</dd>
                                 </div>
@@ -245,11 +256,11 @@ export default function ProductClient({ product, related }: { product: Product; 
 
                         {product.pdfs.length > 0 && (
                             <div className="mt-8">
-                                <h2 className="font-caps text-[11px] tracking-[0.28em] text-ink mb-3">Downloads</h2>
+                                <h2 className="text-[17px] font-semibold text-ink mb-3">Downloads</h2>
                                 <ul className="space-y-2">
                                     {product.pdfs.slice(0, 6).map(d => (
                                         <li key={d.url}>
-                                            <a href={d.url} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-2 text-[14px] text-ink hover:text-gold">
+                                            <a href={d.url} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-2 text-[16px] text-ink">
                                                 <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6"><path d="M12 4v11m0 0-4-4m4 4 4-4M5 20h14" /></svg>
                                                 <span className="link-line">{d.label}</span>
                                             </a>
@@ -264,15 +275,14 @@ export default function ProductClient({ product, related }: { product: Product; 
 
             {/* ===== Room scenes ===== */}
             {scenes.length > 1 && (
-                <section className="bg-paper border-y border-line py-20">
-                    <div className="mx-auto max-w-[1400px] px-5 sm:px-8">
-                        <p className="eyebrow mb-4">In situ</p>
-                        <h2 className="font-display text-4xl sm:text-5xl text-ink mb-10">{product.name}, installed.</h2>
+                <section className="bg-paper py-20">
+                    <div className="mx-auto max-w-[1440px] px-5 sm:px-8">
+                                                <h2 className="font-display text-[34px] sm:text-[46px] leading-tight text-ink mb-9">{product.name} in rooms</h2>
                         <div className="grid grid-cols-2 lg:grid-cols-3 gap-3">
                             {scenes.slice(0, 9).map((s, i) => (
                                 <button key={s.src} type="button" onClick={() => { setView({ kind: "scene", src: s.src }); window.scrollTo({ top: 0, behavior: "smooth" }); }}
                                     className={`relative overflow-hidden bg-sand cursor-pointer group ${i === 0 ? "col-span-2 lg:row-span-2 aspect-[4/3] lg:aspect-auto" : "aspect-[4/3]"}`}>
-                                    <Image src={s.src} alt={s.caption} fill sizes="(min-width:1024px) 33vw, 50vw" className="object-cover transition-transform duration-[1.2s] group-hover:scale-105" />
+                                    <Image src={s.src} alt={s.caption} fill sizes="(min-width:1024px) 33vw, 50vw" className="object-cover" />
                                 </button>
                             ))}
                         </div>
@@ -282,21 +292,13 @@ export default function ProductClient({ product, related }: { product: Product; 
 
             {/* ===== Related ===== */}
             {related.length > 0 && (
-                <section className="mx-auto max-w-[1400px] px-5 sm:px-8 py-24">
+                <section className="mx-auto max-w-[1440px] px-5 sm:px-8 py-24">
                     <div className="flex items-end justify-between mb-10">
-                        <h2 className="font-display text-4xl text-ink">More {product.look.toLowerCase()} looks</h2>
-                        <Link href={`/products?look=${product.look}`} className="font-caps text-[11px] tracking-[0.24em] text-ink link-line pb-1">View all</Link>
+                        <h2 className="font-display text-[34px] sm:text-[40px] leading-tight text-ink">More {product.look.toLowerCase()} looks</h2>
+                        <Link href={`/products?look=${product.look}`} className="text-[16px] font-semibold text-ink link-line">See all</Link>
                     </div>
                     <div className="grid sm:grid-cols-3 gap-6">
-                        {related.map(r => (
-                            <Link key={r.id} href={`/products/${r.id}`} className="group">
-                                <div className="relative aspect-[5/4] overflow-hidden bg-sand">
-                                    <Image src={r.image} alt={r.name} fill sizes="(min-width:640px) 33vw, 100vw" className="object-cover transition-transform duration-[1.2s] group-hover:scale-105" />
-                                </div>
-                                <h3 className="mt-4 font-display text-[26px] text-ink group-hover:text-gold transition-colors">{r.name}</h3>
-                                <p className="text-[13px] text-stone">{r.colors.length} colors · {r.category}</p>
-                            </Link>
-                        ))}
+                        {related.map(r => <CollectionCard key={r.id} p={r} sizes="(min-width:640px) 33vw, 100vw" />)}
                     </div>
                 </section>
             )}
@@ -319,9 +321,9 @@ export default function ProductClient({ product, related }: { product: Product; 
 function Thumb({ src, active, onClick, label, contain }: { src?: string; active: boolean; onClick: () => void; label?: string; contain?: boolean }) {
     if (!src) return null;
     return (
-        <button type="button" onClick={onClick} className={`relative shrink-0 h-20 w-24 overflow-hidden bg-paper border cursor-pointer transition-all ${active ? "border-ink ring-1 ring-ink" : "border-line hover:border-gold"}`}>
+        <button type="button" onClick={onClick} className={`relative shrink-0 h-20 w-24 overflow-hidden bg-paper border cursor-pointer transition-all ${active ? "border-ink ring-1 ring-ink" : "border-line hover:border-ink"}`}>
             <Image src={src} alt="" fill sizes="96px" className={contain ? "object-contain p-1.5" : "object-cover"} />
-            {label && <span className="absolute bottom-0 inset-x-0 bg-ivory/90 text-[9px] font-caps tracking-[0.2em] text-ink py-0.5">{label}</span>}
+            {label && <span className="absolute bottom-0 inset-x-0 bg-ivory/90 text-[12px] text-ink py-0.5">{label}</span>}
         </button>
     );
 }

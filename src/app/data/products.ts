@@ -164,7 +164,7 @@ export function getSearchIndex(): SearchItem[] {
         p.tiles.forEach((t, i) => {
             items.push({
                 type: "product",
-                name: t.title,
+                name: colorLabel(t.title.replace(/ (PO|UP|BG|ABS)$/, s => s[0] + s[1] + s.slice(2).toLowerCase())),
                 category: `${p.name} · ${t.sizes.slice(0, 2).map(cleanSize).join(", ")}`,
                 slug: p.collectionId,
                 id: `${p.id}--${i}`,
@@ -174,4 +174,11 @@ export function getSearchIndex(): SearchItem[] {
         });
     });
     return items;
+}
+
+/** Roca's finish codes written out for customers: "Marble Calacatta Oro Po" -> "Calacatta Oro, polished". */
+export function colorLabel(c: string): string {
+    const FINISH: Record<string, string> = { Po: "polished", Up: "matte", Bg: "bright", Abs: "anti-slip" };
+    const m = c.match(/^(.*) (Po|Up|Bg|Abs)$/);
+    return (m ? `${m[1]}, ${FINISH[m[2]]}` : c).replace(/^Marble (?=\S)/, "");
 }

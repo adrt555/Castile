@@ -63,6 +63,7 @@ export default function SearchOverlay({ isOpen, onClose }: SearchOverlayProps) {
             let score = 0;
 
             if (nameLower === term) score = 100;
+            else if (item.type === "collection" && catLower.startsWith(term)) score = 90; // "wood" lists wood-look collections first
             else if (nameLower.startsWith(term)) score = 80;
             else if (nameLower.split(/\s+/).some((w) => w.startsWith(term))) score = 60;
             else if (nameLower.includes(term)) score = 40;
@@ -125,149 +126,48 @@ export default function SearchOverlay({ isOpen, onClose }: SearchOverlayProps) {
         }
     }, [selectedIndex]);
 
-    // Highlight matching text
-    function highlightMatch(text: string, q: string) {
-        if (!q.trim()) return text;
-        const escaped = q.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
-        const parts = text.split(new RegExp(`(${escaped})`, "gi"));
-        return parts.map((part, i) =>
-            part.toLowerCase() === q.toLowerCase() ? (
-                <mark key={i} className="bg-transparent text-[#C5A880] font-bold">
-                    {part}
-                </mark>
-            ) : (
-                part
-            )
-        );
-    }
-
     if (!isOpen) return null;
 
     return (
-        <div
-            className="fixed inset-0 z-[9999] flex flex-col items-center pt-[10vh] sm:pt-[14vh]"
-            style={{
-                background: "rgba(0, 0, 0, 0.9)",
-                backdropFilter: "blur(16px)",
-                WebkitBackdropFilter: "blur(16px)",
-            }}
-            onClick={(e) => {
-                if (e.target === e.currentTarget) onClose();
-            }}
-        >
-            {/* Close button */}
-            <button
-                onClick={onClose}
-                className="absolute top-5 right-6 md:top-6 md:right-8 text-white/60 hover:text-white transition-colors w-12 h-12 flex items-center justify-center rounded-full hover:bg-white/10 text-2xl"
-                aria-label="Close search"
-            >
-                ✕
-            </button>
-
-            {/* Search input */}
-            <div className="w-[90%] max-w-[680px] relative">
-                <svg
-                    className="absolute left-5 top-1/2 -translate-y-1/2 w-5 h-5 text-white/40"
-                    viewBox="0 0 24 24"
-                    fill="none"
-                    stroke="currentColor"
-                    strokeWidth="2.5"
-                    strokeLinecap="round"
-                    strokeLinejoin="round"
-                >
-                    <circle cx="11" cy="11" r="7" />
-                    <line x1="16.5" y1="16.5" x2="21" y2="21" />
-                </svg>
-                <input
-                    ref={inputRef}
-                    type="text"
-                    value={query}
-                    onChange={(e) => setQuery(e.target.value)}
-                    onKeyDown={handleKeyDown}
-                    placeholder="Search products & collections…"
-                    autoComplete="off"
-                    className="w-full py-5 pl-14 pr-5 text-lg bg-white/10 text-white rounded-2xl border-none outline-none placeholder:text-white/40 focus:bg-white/15 focus:ring-2 focus:ring-[#C5A880]/50 transition-all font-[inherit]"
-                />
-            </div>
-
-            {/* Results */}
-            <div
-                ref={resultsRef}
-                className="w-[90%] max-w-[680px] mt-4 max-h-[55vh] overflow-y-auto scrollbar-thin"
-                style={{ scrollbarColor: "#C5A880 transparent" }}
-            >
-                {query.trim() === "" && (
-                    <div className="text-center text-white/30 py-8 text-sm tracking-wide">
-                        Start typing to search products and collections
+        <div className="fixed inset-0 z-[200] bg-ink/60 animate-fade-in" role="dialog" aria-modal="true" aria-label="Search collections"
+            onClick={e => { if (e.target === e.currentTarget) onClose(); }}>
+            <div className="bg-white text-ink">
+                <div className="mx-auto max-w-[900px] px-5 sm:px-8 pt-6 pb-6">
+                    <div className="flex items-center gap-2">
+                        <input
+                            ref={inputRef}
+                            type="search"
+                            value={query}
+                            onChange={e => setQuery(e.target.value)}
+                            onKeyDown={handleKeyDown}
+                            aria-label="Search by collection or look"
+                            placeholder="Search a collection, like Statuary or wood"
+                            autoComplete="off"
+                            className="field !text-[18px] !py-4"
+                        />
+                        <button type="button" onClick={onClose} className="p-3 cursor-pointer hover:bg-paper" aria-label="Close search">
+                            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round"><path d="M6 6l12 12M18 6 6 18" /></svg>
+                        </button>
                     </div>
-                )}
 
-                {query.trim() !== "" && results.length === 0 && (
-                    <div className="text-center text-white/40 py-12">
-                        <span className="block text-4xl mb-3">🔍</span>
-                        <p className="text-lg">No results found for &ldquo;{query}&rdquo;</p>
-                        <p className="text-sm mt-2 text-white/25">Try a different keyword or check the spelling</p>
+                    <div ref={resultsRef} className="mt-4 max-h-[62vh] overflow-y-auto">
+                        {query.trim() !== "" && results.length === 0 && (
+                            <p className="py-6 text-[17px] text-stone">No collection matches “{query}”. Try a look such as marble or wood, or a shorter word.</p>
+                        )}
+                        {results.map((item, index) => (
+                            <button key={`${item.type}-${item.id}`} type="button" data-search-item onClick={() => navigateTo(item)}
+                                className={`w-full flex items-center gap-4 p-2 text-left cursor-pointer ${selectedIndex === index ? "bg-paper" : "hover:bg-paper"}`}>
+                                <span className="relative h-16 w-20 shrink-0 overflow-hidden bg-sand">
+                                    <Image src={item.image} alt="" fill className="object-cover" sizes="80px" />
+                                </span>
+                                <span className="min-w-0">
+                                    <span className="block font-display text-[21px] leading-tight text-ink">{item.name}</span>
+                                    <span className="block text-[15px] text-stone truncate">{item.category.split(" · ").filter(Boolean).join(", ")}</span>
+                                </span>
+                            </button>
+                        ))}
                     </div>
-                )}
-
-                {results.map((item, index) => (
-                    <div
-                        key={`${item.type}-${item.id}`}
-                        data-search-item
-                        onClick={() => navigateTo(item)}
-                        className={`flex items-center gap-4 px-4 py-3.5 rounded-xl cursor-pointer transition-all mb-1 ${selectedIndex === index
-                                ? "bg-white/15"
-                                : "hover:bg-white/10"
-                            }`}
-                    >
-                        {/* Thumbnail */}
-                        <div className="relative w-12 h-12 sm:w-14 sm:h-14 rounded-lg overflow-hidden flex-shrink-0 bg-zinc-800 shadow-lg">
-                            <Image
-                                src={item.image}
-                                alt={item.name}
-                                fill
-                                className="object-cover"
-                                sizes="56px"
-                            />
-                        </div>
-
-                        {/* Info */}
-                        <div className="flex-1 min-w-0">
-                            <div className="text-white font-semibold text-[1.05rem] truncate">
-                                {highlightMatch(item.name, query)}
-                            </div>
-                            <div className="text-white/40 text-xs uppercase tracking-wider mt-0.5">
-                                {highlightMatch(item.category, query)}
-                            </div>
-                        </div>
-
-                        {/* Type badge */}
-                        <span
-                            className={`px-2.5 py-1 rounded-full text-[0.65rem] font-semibold uppercase tracking-wider flex-shrink-0 ${item.type === "product"
-                                    ? "bg-[#C5A880]/20 text-[#C5A880]"
-                                    : "bg-white/10 text-white/60"
-                                }`}
-                        >
-                            {item.type === "product" ? "Product" : "Collection"}
-                        </span>
-                    </div>
-                ))}
-            </div>
-
-            {/* Keyboard hints - Hidden on Mobile */}
-            <div className="absolute bottom-6 left-1/2 -translate-x-1/2 hidden sm:flex items-center gap-4 text-white/20 text-[10px] tracking-wide uppercase">
-                <span className="flex items-center gap-1.5">
-                    <kbd className="px-1.5 py-0.5 rounded bg-white/10 text-white/40 font-sans">↑↓</kbd>
-                    navigate
-                </span>
-                <span className="flex items-center gap-1.5">
-                    <kbd className="px-1.5 py-0.5 rounded bg-white/10 text-white/40 font-sans">Enter</kbd>
-                    select
-                </span>
-                <span className="flex items-center gap-1.5">
-                    <kbd className="px-1.5 py-0.5 rounded bg-white/10 text-white/40 font-sans">Esc</kbd>
-                    close
-                </span>
+                </div>
             </div>
         </div>
     );

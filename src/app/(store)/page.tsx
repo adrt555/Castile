@@ -1,226 +1,161 @@
 import Image from "next/image";
 import Link from "next/link";
 import { allProducts, getProduct, type Product } from "../data/products";
+import CollectionCard from "../components/CollectionCard";
+import RoomPicker, { type RoomChoice } from "../components/RoomPicker";
 
-const pick = (slug: string) => getProduct(slug);
-const slide = (slug: string, i = 0) => {
-    const p = pick(slug);
-    return p ? (p.slides[i] || p.image) : "";
-};
-
-const LOOKS = [
-    { look: "Marble", slug: "calacata-gold", line: "Calacatta, Statuary, Onyx" },
-    { look: "Stone", slug: "stone-basel", line: "Limestone, basalt, travertine" },
-    { look: "Wood", slug: "boheme", line: "Oak, walnut, pine planks" },
-    { look: "Concrete", slug: "abaco", line: "Architectural, honed, calm" },
-    { look: "Decorative", slug: "zellige", line: "Zellige, mosaics, color" },
+// Room photo + the tile installed in it. `slide` and `color` were matched by Roca's own file names;
+// check the source photo name before changing any of these.
+const ROOMS = [
+    { slug: "calacatta-oro", slide: 3, color: "Marble Calacatta Oro Up", label: "", sku: /24X48/, size: '24" × 48"', ratio: 2 },
+    { slug: "riviere", slide: 0, color: "Gris", label: "Gris", sku: /GRIS 24X48/, size: '24" × 48"', ratio: 2 },
+    { slug: "boheme", slide: 0, color: "Natural", label: "Natural", sku: /8X35/, size: '8" × 35"', ratio: 4.4 },
+    { slug: "serena", slide: 0, color: "Bone Veincut", label: "Bone Veincut", sku: /48X48/, size: '48" × 48"', ratio: 2 },
+    { slug: "zellige", slide: 0, color: "Emerald Green", label: "Emerald Green", sku: /2\.5X16/, size: '2.5" × 16"', ratio: 1.9 },
 ];
 
-const FEATURED = ["calacatta-oro", "riviere", "serena", "statuary", "boheme", "stone-basel", "onice-supreme", "zellige"];
+const LOOKS = [
+    { look: "Marble", slug: "calacata-gold" },
+    { look: "Stone", slug: "stone-basel" },
+    { look: "Wood", slug: "everglade" },
+    { look: "Concrete", slug: "abaco", slide: 1 },
+    { look: "Decorative", slug: "zellige", slide: 2 },
+];
+
+const FEATURED = ["statuary", "stone-basel", "onice-supreme", "unique-ground"];
+
+const FACTS = [
+    ["The tile photo is the real tile", "Every color is shown with Roca's own photograph of that piece, next to rooms where the collection is installed."],
+    ["Prices are on the page", "You see the price per square foot and per box for almost every collection. The few we quote by hand say so."],
+    ["The box count is done for you", "Enter your square footage and the page adds 10% for cuts and rounds up to full boxes."],
+    ["Freight is quoted before you pay", "Outside Florida, we send the freight cost first. In Florida, choose pickup or local delivery."],
+];
+
+const VISIT = [
+    ["Tell us about the space", "Choose a time and say what you are working on. Meet in person, at your project, by video or by phone."],
+    ["Compare the real pieces", "Look at color, texture and size side by side, in real light."],
+    ["Get a clear quote", "Material, tax and delivery in writing, so you can decide without pressure."],
+];
 
 export default function Home() {
-    const featured = FEATURED.map(pick).filter((p): p is Product => !!p);
-    const colorCount = allProducts.reduce((a, p) => a + p.colors.length, 0);
+    const rooms: RoomChoice[] = ROOMS.flatMap(r => {
+        const p = getProduct(r.slug);
+        const tile = p?.variations.find(v => v.color === r.color)?.image;
+        if (!p || !tile) return [];
+        const v = p.variants.find(x => x.color === r.color && r.sku.test(x.name.toUpperCase()));
+        return [{ slug: p.id, name: p.name, color: r.label, size: r.size, price: v?.pricePerSqft?.toFixed(2) ?? null, room: p.slides[r.slide] || p.image, tile, ratio: r.ratio }];
+    });
+    const featured = FEATURED.map(getProduct).filter((p): p is Product => !!p);
+    const countOf = (look: string) => allProducts.filter(p => p.look === look).length;
+    const outdoor = getProduct("abaco");
 
     return (
-        <div className="bg-ivory">
-            {/* ===== HERO ===== */}
-            <section className="relative h-[100svh] min-h-[640px] w-full overflow-hidden bg-charcoal">
-                <Image src={slide("riviere")} alt="Riviere porcelain by Roca in a living room" fill priority sizes="100vw" className="object-cover animate-kenburns" />
-                <div className="absolute inset-0 bg-gradient-to-r from-black/80 via-black/50 to-black/10" />
-                <div className="absolute inset-0 bg-gradient-to-t from-black/50 via-transparent to-transparent" />
-                <div className="relative z-10 mx-auto flex h-full max-w-[1400px] flex-col justify-end px-5 sm:px-8 pb-20 sm:pb-28">
-                    <div className="max-w-2xl text-white animate-fade-in">
-                        <p className="eyebrow !text-gold-light mb-6 [text-shadow:0_1px_8px_rgba(0,0,0,.6)]">Porcelain Tile · Indoor &amp; Outdoor</p>
-                        <h1 className="font-display text-[52px] sm:text-[88px] leading-[0.95] font-medium">
-                            Surfaces that <em className="font-normal text-gold-light">outlast</em> the moment.
-                        </h1>
-                        <p className="mt-7 max-w-lg text-[17px] leading-relaxed text-white/80">
-                            Roca porcelain tile, keystone and coral stone — chosen in person, with the real piece in your hands.
+        <div className="bg-white">
+            {/* Hero: the room and the piece */}
+            <section className="pt-[76px] sm:pt-[88px]">
+                <div className="lg:grid lg:grid-cols-[5fr_7fr]">
+                    <div className="px-5 sm:px-8 lg:pl-[max(2rem,calc((100vw-1440px)/2+2rem))] lg:pr-28 pt-10 pb-10 lg:pt-[clamp(3rem,10vh,6.5rem)]">
+                        <h1 className="font-display text-ink text-[42px] sm:text-[56px] xl:text-[66px] leading-[1.04]">See the real tile before you buy it.</h1>
+                        <p className="mt-6 text-[18px] sm:text-[19px] leading-relaxed text-stone max-w-[42ch]">
+                            Compare {allProducts.length} Roca Tile USA collections online, then hold the pieces you like with a flooring expert in South Florida.
                         </p>
-                        <div className="mt-10 flex flex-col sm:flex-row gap-3">
-                            <Link href="/products" className="btn-gold">Explore collections</Link>
-                            <Link href="/book" className="btn-outline-light">Book a consultation</Link>
+                        <div className="mt-8 flex flex-wrap gap-3">
+                            <Link href="/products" className="btn-ink">Browse collections</Link>
+                            <Link href="/book" className="btn-outline">Book a visit</Link>
                         </div>
                     </div>
-                </div>
-                <div className="absolute bottom-6 right-6 sm:right-8 z-10 font-caps text-[10px] tracking-[0.3em] text-white/60 hidden sm:block">Riviere · Roca Tile</div>
-            </section>
-
-            {/* ===== PROMISE ===== */}
-            <section className="mx-auto max-w-[1400px] px-5 sm:px-8 py-24 sm:py-32 grid lg:grid-cols-[1fr_1.1fr] gap-14 lg:gap-24 items-center">
-                <div>
-                    <p className="eyebrow mb-6">The Castile standard</p>
-                    <h2 className="font-display text-[40px] sm:text-6xl leading-[1.02] text-ink">
-                        What you see is <em className="text-gold">exactly</em> what is installed.
-                    </h2>
-                </div>
-                <div className="space-y-6 text-[17px] leading-relaxed text-stone">
-                    <p>
-                        Every color in our catalog is shown with the manufacturer&apos;s own photograph of that exact piece —
-                        never a rendering, never a stand-in. Choose with confidence, then see it in person before you commit.
-                    </p>
-                    <dl className="grid grid-cols-3 border-t border-line pt-8">
-                        {[
-                            [String(allProducts.length), "Collections"],
-                            [`${colorCount}+`, "Colors & finishes"],
-                            ["1 hr", "Private consult"],
-                        ].map(([n, l]) => (
-                            <div key={l}>
-                                <dt className="font-display text-4xl sm:text-5xl text-ink">{n}</dt>
-                                <dd className="mt-2 font-caps text-[10px] tracking-[0.26em] text-gold">{l}</dd>
-                            </div>
-                        ))}
-                    </dl>
+                    <RoomPicker rooms={rooms} />
                 </div>
             </section>
 
-            {/* ===== SHOP BY LOOK ===== */}
-            <section className="bg-paper border-y border-line py-24 sm:py-28">
-                <div className="mx-auto max-w-[1400px] px-5 sm:px-8">
-                    <div className="flex items-end justify-between gap-6 mb-12">
-                        <div>
-                            <p className="eyebrow mb-4">Shop by look</p>
-                            <h2 className="font-display text-4xl sm:text-5xl text-ink">Begin with a feeling.</h2>
-                        </div>
-                        <Link href="/products" className="hidden sm:inline font-caps text-[11px] tracking-[0.24em] text-ink link-line pb-1">All collections</Link>
-                    </div>
-                    <div className="grid grid-cols-2 lg:grid-cols-5 gap-3 sm:gap-4">
-                        {LOOKS.map((l, i) => (
+            {/* Looks */}
+            <section className="mx-auto max-w-[1440px] px-5 sm:px-8 pt-24 sm:pt-32">
+                <h2 className="font-display text-[34px] sm:text-[46px] leading-tight text-ink">Start with the look you want</h2>
+                <div className="mt-9 grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4 lg:grid-rows-2 lg:h-[660px]">
+                    {LOOKS.map((l, i) => {
+                        const p = getProduct(l.slug);
+                        if (!p) return null;
+                        return (
                             <Link key={l.look} href={`/products?look=${l.look}`}
-                                className={`group relative overflow-hidden bg-sand ${i === 0 ? "col-span-2 lg:col-span-1" : ""} aspect-[4/5] lg:aspect-[3/4.4]`}>
-                                <Image src={slide(l.slug)} alt={`${l.look} look porcelain`} fill sizes="(min-width:1024px) 20vw, 50vw" className="object-cover transition-transform duration-[1.4s] group-hover:scale-105" />
-                                <div className="absolute inset-0 bg-gradient-to-t from-black/70 via-black/10 to-transparent" />
-                                <div className="absolute inset-x-0 bottom-0 p-5 sm:p-6 text-white">
-                                    <h3 className="font-display text-3xl sm:text-[34px]">{l.look}</h3>
-                                    <p className="mt-1 text-[13px] text-white/75">{l.line}</p>
-                                </div>
+                                className={`group relative overflow-hidden bg-sand ${i === 0 ? "col-span-2 lg:row-span-2 aspect-[4/3] lg:aspect-auto" : "aspect-square lg:aspect-auto"}`}>
+                                <Image src={p.slides[l.slide ?? 0] || p.image} alt={`Room with ${l.look.toLowerCase()}-look tile`} fill sizes={i === 0 ? "(min-width:1024px) 50vw, 100vw" : "(min-width:1024px) 25vw, 50vw"} className="object-cover" />
+                                <span className="absolute left-0 bottom-0 bg-white pl-4 pr-5 py-3 text-ink">
+                                    <span className={`block font-display leading-tight group-hover:underline decoration-1 underline-offset-4 ${i === 0 ? "text-[28px]" : "text-[20px] sm:text-[22px]"}`}>{l.look}</span>
+                                    <span className={`text-[14px] text-stone ${i === 0 ? "block" : "hidden sm:block"}`}>{countOf(l.look)} collections</span>
+                                </span>
                             </Link>
-                        ))}
-                    </div>
+                        );
+                    })}
                 </div>
             </section>
 
-            {/* ===== FEATURED ===== */}
-            <section className="mx-auto max-w-[1400px] px-5 sm:px-8 py-24 sm:py-32">
-                <div className="text-center max-w-2xl mx-auto mb-16">
-                    <p className="eyebrow mb-4">Featured collections</p>
-                    <h2 className="font-display text-4xl sm:text-6xl text-ink">Chosen for Florida light.</h2>
-                    <div className="gold-rule mx-auto mt-8" />
-                </div>
-                <div className="grid sm:grid-cols-2 lg:grid-cols-4 gap-x-6 gap-y-14">
-                    {featured.map(p => <FeaturedCard key={p.id} p={p} />)}
-                </div>
-                <div className="mt-16 text-center">
-                    <Link href="/products" className="btn-outline">View all {allProducts.length} collections</Link>
-                </div>
-            </section>
-
-            {/* ===== INDOOR & OUTDOOR ===== */}
-            <section className="bg-charcoal text-white">
-                <div className="grid lg:grid-cols-2">
-                    <div className="relative min-h-[420px] lg:min-h-[640px]">
-                        <Image src={slide("travertino")} alt="Travertino porcelain outdoors" fill sizes="(min-width:1024px) 50vw, 100vw" className="object-cover" />
-                    </div>
-                    <div className="flex items-center px-6 sm:px-14 lg:px-20 py-20">
-                        <div className="max-w-lg">
-                            <p className="eyebrow !text-gold-light mb-6">Indoor &amp; Outdoor</p>
-                            <h2 className="font-display text-4xl sm:text-[56px] leading-[1.02]">One floor, from the living room to the pool.</h2>
-                            <p className="mt-7 text-white/70 text-[17px] leading-relaxed">
-                                Matching interior and exterior finishes, slip-resistant textures and 20&nbsp;mm pavers built for patios,
-                                pool decks and driveways under the Florida sun.
-                            </p>
-                            <div className="mt-10 flex flex-wrap gap-3">
-                                <Link href="/products?usage=Outdoor" className="btn-gold">Outdoor collections</Link>
-                                <Link href="/products/pavers-styles" className="btn-outline-light">20 mm pavers</Link>
-                            </div>
+            {/* What you know before paying */}
+            <section className="mx-auto max-w-[1440px] px-5 sm:px-8 py-24 sm:py-32 grid lg:grid-cols-[5fr_7fr] gap-10 lg:gap-16">
+                <h2 className="font-display text-[34px] sm:text-[46px] leading-[1.12] text-ink lg:max-w-[12ch]">No surprises between the page and the pallet</h2>
+                <dl className="grid sm:grid-cols-2 gap-x-12 gap-y-10">
+                    {FACTS.map(([t, d]) => (
+                        <div key={t}>
+                            <dt className="text-[19px] font-semibold text-ink">{t}</dt>
+                            <dd className="mt-2 text-[17px] leading-relaxed text-stone">{d}</dd>
                         </div>
+                    ))}
+                </dl>
+            </section>
+
+            {/* Featured */}
+            <section className="bg-paper py-24 sm:py-28">
+                <div className="mx-auto max-w-[1440px] px-5 sm:px-8">
+                    <div className="flex flex-wrap items-baseline justify-between gap-x-8 gap-y-3">
+                        <h2 className="font-display text-[34px] sm:text-[46px] leading-tight text-ink">Four collections worth a close look</h2>
+                        <Link href="/products" className="text-[16px] font-semibold text-ink link-line">See all {allProducts.length}</Link>
+                    </div>
+                    <div className="mt-10 grid sm:grid-cols-2 gap-x-6 gap-y-14">
+                        {featured.map(p => <CollectionCard key={p.id} p={p} ratio="aspect-[3/2]" sizes="(min-width:640px) 50vw, 100vw" />)}
                     </div>
                 </div>
             </section>
 
-            {/* ===== KEYSTONE & CORAL STONE ===== */}
-            <section className="bg-sand">
-                <div className="mx-auto max-w-[1400px] px-5 sm:px-8 py-24 sm:py-32 grid lg:grid-cols-[1.1fr_1fr] gap-14 items-center">
-                    <div>
-                        <p className="eyebrow mb-6">Natural stone</p>
-                        <h2 className="font-display text-5xl sm:text-7xl text-ink leading-[0.98]">
-                            Keystone <span className="text-gold">·</span> Coral Stone
-                        </h2>
-                        <p className="mt-8 max-w-xl text-[17px] leading-relaxed text-stone">
-                            The native stone of South Florida — fossil-rich, cool underfoot and timeless around pools, terraces and façades.
-                            Every block is different, so we show it in person: book a visit to compare samples, finishes and edge profiles.
+            {/* Outdoor */}
+            {outdoor && (
+                <section className="grid lg:grid-cols-[7fr_5fr] items-stretch">
+                    <div className="relative aspect-[4/3] lg:aspect-auto lg:min-h-[620px] bg-sand">
+                        <Image src={outdoor.slides[0] || outdoor.image} alt="Abaco In&Out Arena running from a living room to the terrace outside" fill sizes="(min-width:1024px) 58vw, 100vw" className="object-cover" />
+                    </div>
+                    <div className="px-5 sm:px-8 lg:px-16 py-16 flex flex-col justify-center">
+                        <h2 className="font-display text-[34px] sm:text-[46px] leading-[1.12] text-ink">One floor, inside and out</h2>
+                        <p className="mt-5 text-[18px] leading-relaxed text-stone max-w-[46ch]">
+                            This is Abaco Arena on both sides of the glass. Outdoor porcelain comes in textured finishes and 20 mm pavers for patios and pool decks. We help you pick the right one for wet areas.
                         </p>
+                        <div className="mt-8"><Link href="/products?usage=Outdoor" className="btn-ink">See outdoor collections</Link></div>
                     </div>
-                    <div className="bg-ivory border border-line p-8 sm:p-12">
-                        <ul className="space-y-5">
-                            {[
-                                ["Pool decks & coping", "Natural, slip-resistant surface that stays cool"],
-                                ["Walls & façades", "Split-face, honed or tumbled profiles"],
-                                ["Terraces & patios", "Large formats and custom cuts on request"],
-                            ].map(([h, d]) => (
-                                <li key={h} className="flex gap-5 border-b border-line pb-5 last:border-0 last:pb-0">
-                                    <span className="mt-2 h-px w-6 bg-gold shrink-0" />
-                                    <div>
-                                        <p className="font-display text-2xl text-ink">{h}</p>
-                                        <p className="text-sm text-stone mt-1">{d}</p>
-                                    </div>
-                                </li>
-                            ))}
-                        </ul>
-                        <Link href="/book" className="btn-ink w-full mt-10">See the stone in person</Link>
-                    </div>
+                </section>
+            )}
+
+            {/* Keystone */}
+            <section id="keystone" className="scroll-mt-[88px] mx-auto max-w-[1440px] px-5 sm:px-8 py-24 sm:py-32 grid lg:grid-cols-[7fr_5fr] gap-8 lg:gap-16 lg:items-end">
+                <h2 className="font-display text-[42px] sm:text-[66px] leading-[1.04] text-ink">Keystone and coral stone</h2>
+                <div>
+                    <p className="text-[18px] leading-relaxed text-stone max-w-[52ch]">
+                        Natural stone with visible shells and fossils, used in South Florida for pool decks, coping, patios, walls and façades. No two pieces match, so we don&apos;t sell it from a photo. Tell us the area and we&apos;ll show you the stone in person.
+                    </p>
+                    <div className="mt-7"><Link href="/book" className="btn-ink">Book a visit to see it</Link></div>
                 </div>
             </section>
 
-            {/* ===== PROCESS ===== */}
-            <section className="mx-auto max-w-[1400px] px-5 sm:px-8 py-24 sm:py-32">
-                <div className="grid lg:grid-cols-[0.8fr_2fr] gap-14">
-                    <div>
-                        <p className="eyebrow mb-5">How we work</p>
-                        <h2 className="font-display text-4xl sm:text-5xl text-ink">Simple, personal, exact.</h2>
-                    </div>
-                    <ol className="grid sm:grid-cols-3 gap-10">
-                        {[
-                            ["Consult", "One unhurried hour in the showroom, on site, or by video — your plans, your light, your budget."],
-                            ["See the real piece", "Physical samples of your finalists, so color and texture are never a surprise."],
-                            ["Quote & delivery", "Exact boxes and square footage, with tax and freight quoted up front, delivered to your project."],
-                        ].map(([h, d], i) => (
-                            <li key={h} className="border-t border-ink pt-6">
-                                <span className="font-display italic text-gold text-3xl">0{i + 1}</span>
-                                <h3 className="mt-3 font-display text-[28px] text-ink">{h}</h3>
-                                <p className="mt-3 text-[15px] leading-relaxed text-stone">{d}</p>
+            {/* Visit: a real sequence */}
+            <section className="bg-paper py-24 sm:py-28">
+                <div className="mx-auto max-w-[1440px] px-5 sm:px-8">
+                    <h2 className="font-display text-[34px] sm:text-[46px] leading-tight text-ink">What happens when you book</h2>
+                    <ol className="mt-10 grid md:grid-cols-3 gap-x-12 gap-y-10">
+                        {VISIT.map(([t, d], i) => (
+                            <li key={t}>
+                                <p className="text-[19px] font-semibold text-ink">{i + 1}. {t}</p>
+                                <p className="mt-2 text-[17px] leading-relaxed text-stone max-w-[44ch]">{d}</p>
                             </li>
                         ))}
                     </ol>
                 </div>
             </section>
         </div>
-    );
-}
-
-function FeaturedCard({ p }: { p: Product }) {
-    return (
-        <Link href={`/products/${p.id}`} className="group block">
-            <div className="relative aspect-[4/5] overflow-hidden bg-sand">
-                <Image src={p.image} alt={`${p.name} by Roca`} fill sizes="(min-width:1024px) 25vw, (min-width:640px) 50vw, 100vw"
-                    className="object-cover transition-opacity duration-700 group-hover:opacity-0" />
-                <Image src={p.tileImage} alt={`${p.colors[0]} tile`} fill sizes="(min-width:1024px) 25vw, (min-width:640px) 50vw, 100vw"
-                    className="object-cover opacity-0 transition-opacity duration-700 group-hover:opacity-100" />
-            </div>
-            <div className="mt-5 flex items-start justify-between gap-4">
-                <div>
-                    <h3 className="font-display text-[28px] leading-none text-ink">{p.name}</h3>
-                    <p className="mt-2 text-[13px] text-stone">{p.look} look · {p.colors.length} {p.colors.length === 1 ? "color" : "colors"}</p>
-                </div>
-                <div className="flex -space-x-2 pt-1">
-                    {p.variations.slice(0, 4).map(v => (
-                        <span key={v.color} className="relative h-7 w-7 rounded-full overflow-hidden ring-2 ring-ivory bg-sand">
-                            {v.image && <Image src={v.image} alt={v.color} fill sizes="28px" className="object-cover" />}
-                        </span>
-                    ))}
-                </div>
-            </div>
-        </Link>
     );
 }

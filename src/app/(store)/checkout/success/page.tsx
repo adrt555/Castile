@@ -1,122 +1,64 @@
 "use client";
 
-import React, { useEffect, Suspense } from "react";
+import { useEffect, Suspense } from "react";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { useCart } from "../../../../context/CartContext";
 
-function CheckoutSuccessContent() {
-    const searchParams = useSearchParams();
-    const sessionId = searchParams.get("session_id");
+const NEXT = [
+    ["Check your email", "Stripe sends the receipt to the address you used to pay."],
+    ["We call you", "Within one business day we confirm the boxes and agree on pickup or delivery."],
+    ["Check the boxes", "Compare the color and lot number on every box before anything is installed."],
+];
+
+function Confirmation() {
+    const sessionId = useSearchParams().get("session_id");
     const { clearCart } = useCart();
 
-    // Automatically clear cart upon reaching success page
     useEffect(() => {
-        clearCart();
-    }, [clearCart]);
+        if (sessionId) clearCart();
+        // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, [sessionId]);
 
-    const orderNumber = sessionId
-        ? `CAST-${sessionId.slice(-7).toUpperCase()}`
-        : `CAST-${Math.floor(100000 + Math.random() * 900000)}`;
+    if (!sessionId) {
+        return (
+            <>
+                <h1 className="font-display text-[42px] sm:text-[60px] leading-[1.04] text-ink">No order to show</h1>
+                <p className="mt-5 text-[18px] text-stone max-w-[56ch]">This page opens at the end of checkout. If you paid and don&apos;t have a receipt, call (786) 781-4383.</p>
+                <Link href="/cart" className="btn-ink mt-8">Go to your bag</Link>
+            </>
+        );
+    }
 
     return (
-        <div className="min-h-screen bg-ivory text-ink pt-28 sm:pt-36 pb-24 px-4 sm:px-6">
-            <div className="max-w-3xl mx-auto">
-                
-                {/* Confirmation Card */}
-                <div className="bg-ivory rounded-3xl border border-line p-8 sm:p-12 shadow-2xl space-y-8 relative overflow-hidden">
-                    <div className="absolute top-0 right-0 w-96 h-96 bg-gold/5 rounded-full blur-3xl pointer-events-none" />
-
-                    {/* Badge & Title */}
-                    <div className="text-center space-y-4">
-                        <div className="w-16 h-16 rounded-full bg-emerald-500/20 border border-emerald-500/40 text-emerald-400 mx-auto flex items-center justify-center shadow-lg animate-[fadeIn_0.5s_ease-out]">
-                            <svg xmlns="http://www.w3.org/2000/svg" width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"><polyline points="20 6 9 17 4 12"/></svg>
-                        </div>
-                        
-                        <div>
-                            <span className="text-[10px] font-mono uppercase tracking-[0.3em] text-emerald-400 font-bold">
-                                Payment Confirmed via Stripe
-                            </span>
-                            <h1 className="text-3xl sm:text-5xl font-playfair font-bold text-ink tracking-tight mt-1">
-                                Thank You For Your Order
-                            </h1>
-                        </div>
-
-                        <div className="inline-block bg-paper border border-line px-4 py-2 rounded-full font-mono text-xs text-gold">
-                            Order Confirmation: <strong className="text-ink font-bold">{orderNumber}</strong>
-                        </div>
-                    </div>
-
-                    {/* Notice */}
-                    <div className="bg-paper border border-line rounded-2xl p-6 text-sm text-ink space-y-2">
-                        <p className="font-semibold text-ink">
-                            Your transaction has been processed securely.
-                        </p>
-                        <p className="text-xs text-stone leading-relaxed font-light">
-                            An official Stripe receipt and digital copy of your order specifications have been dispatched to your email. Mandatory 7.0% Sales Tax has been itemized and recorded.
-                        </p>
-                    </div>
-
-                    {/* What happens next */}
-                    <div className="space-y-4 pt-4 border-t border-line">
-                        <h3 className="text-xs font-mono font-bold uppercase tracking-[0.25em] text-gold">
-                            What Happens Next
-                        </h3>
-
-                        <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 text-left">
-                            <div className="bg-paper border border-line rounded-xl p-4 space-y-1.5">
-                                <span className="text-xs font-bold text-gold font-mono">01. Staging</span>
-                                <h4 className="text-xs font-bold text-ink">Warehouse Palletizing</h4>
-                                <p className="text-[11px] text-stone font-light leading-relaxed">
-                                    Your porcelain tiles are pulled from inventory and prepared with structural pallet banding.
-                                </p>
-                            </div>
-
-                            <div className="bg-paper border border-line rounded-xl p-4 space-y-1.5">
-                                <span className="text-xs font-bold text-gold font-mono">02. Logistics</span>
-                                <h4 className="text-xs font-bold text-ink">Delivery Coordination</h4>
-                                <p className="text-[11px] text-stone font-light leading-relaxed">
-                                    Our logistics desk will reach out within 24 business hours to confirm site access or warehouse pickup.
-                                </p>
-                            </div>
-
-                            <div className="bg-paper border border-line rounded-xl p-4 space-y-1.5">
-                                <span className="text-xs font-bold text-gold font-mono">03. Support</span>
-                                <h4 className="text-xs font-bold text-ink">Dedicated Concierge</h4>
-                                <p className="text-[11px] text-stone font-light leading-relaxed">
-                                    Need installation guidelines or trim pieces? Contact us at info@castileusa.com.
-                                </p>
-                            </div>
-                        </div>
-                    </div>
-
-                    {/* Action buttons */}
-                    <div className="flex flex-col sm:flex-row gap-4 pt-4">
-                        <Link
-                            href="/products"
-                            className="flex-1 py-4 bg-ink text-white hover:bg-gold-dark text-center rounded-xl text-xs font-bold uppercase tracking-widest transition-all shadow-md"
-                        >
-                            Continue Shopping
-                        </Link>
-                        <Link
-                            href="/catalogs"
-                            className="flex-1 py-4 bg-sand hover:bg-sand border border-line text-ink text-center rounded-xl text-xs font-bold uppercase tracking-widest transition-all"
-                        >
-                            View 2026 Tile Books
-                        </Link>
-                    </div>
-
-                </div>
-
-            </div>
-        </div>
+        <>
+            <h1 className="font-display text-[42px] sm:text-[60px] leading-[1.04] text-ink">Thank you for your order</h1>
+            <p className="mt-5 text-[18px] text-stone">Your order number is <strong className="text-ink">CAST-{sessionId.slice(-7).toUpperCase()}</strong>.</p>
+            <h2 className="mt-14 text-[19px] font-semibold text-ink">What happens next</h2>
+            <ol className="mt-5 space-y-6">
+                {NEXT.map(([t, d], i) => (
+                    <li key={t} className="text-[17px]">
+                        <p className="font-semibold text-ink">{i + 1}. {t}</p>
+                        <p className="mt-1 text-stone max-w-[58ch]">{d}</p>
+                    </li>
+                ))}
+            </ol>
+            <p className="mt-12 text-[17px] text-stone">
+                Questions about the order? Call Adrian at <a href="tel:+17867814383" className="text-ink link-line whitespace-nowrap">(786) 781-4383</a> or write to <a href="mailto:adrian@castileusa.com" className="text-ink link-line">adrian@castileusa.com</a>.
+            </p>
+            <Link href="/products" className="btn-outline mt-9">Browse collections</Link>
+        </>
     );
 }
 
 export default function CheckoutSuccessPage() {
     return (
-        <Suspense fallback={<div className="min-h-screen bg-ivory text-center pt-40 text-xs font-mono text-mist uppercase tracking-widest animate-pulse">Loading Order Receipt...</div>}>
-            <CheckoutSuccessContent />
-        </Suspense>
+        <div className="bg-white pt-[76px] sm:pt-[88px] min-h-[70vh]">
+            <div className="mx-auto max-w-[820px] px-5 sm:px-8 py-16 sm:py-24">
+                <Suspense fallback={<p className="text-[18px] text-stone">Loading your order…</p>}>
+                    <Confirmation />
+                </Suspense>
+            </div>
+        </div>
     );
 }

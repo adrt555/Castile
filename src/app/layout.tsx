@@ -1,18 +1,18 @@
 import type { Metadata } from "next";
-import { Cormorant_Garamond, Cinzel, Inter } from "next/font/google";
+import { Marcellus, Cinzel, Hanken_Grotesk } from "next/font/google";
 import "./globals.css";
 
-const cormorant = Cormorant_Garamond({ subsets: ["latin"], weight: ["400", "500", "600"], style: ["normal", "italic"], variable: "--font-cormorant", display: "swap" });
-const cinzel = Cinzel({ subsets: ["latin"], weight: ["400", "500", "600"], variable: "--font-cinzel", display: "swap" });
-const inter = Inter({ subsets: ["latin"], variable: "--font-inter", display: "swap" });
+const marcellus = Marcellus({ subsets: ["latin"], weight: "400", variable: "--font-marcellus", display: "swap" });
+const cinzel = Cinzel({ subsets: ["latin"], weight: "600", variable: "--font-cinzel", display: "swap" });
+const hanken = Hanken_Grotesk({ subsets: ["latin"], variable: "--font-hanken", display: "swap" });
 
 export const metadata: Metadata = {
   metadataBase: new URL("https://www.castileusa.com"),
-  title: "Castile | Porcelain Tile, Keystone & Coral Stone — Miami",
-  description: "Castile Architectural Surfaces — porcelain tile for indoor and outdoor, keystone and coral stone. Official Roca Tile USA collections with real product photography. Book a private consultation.",
+  title: "Castile | Porcelain tile, keystone and coral stone in South Florida",
+  description: "Compare Roca Tile USA porcelain collections with photos of the real tile and prices per square foot. Keystone and coral stone shown in person. Book a visit in South Florida.",
   openGraph: {
     title: "Castile | Architectural Surfaces",
-    description: "Porcelain tile · Indoor & Outdoor · Keystone · Coral Stone. Book a private consultation.",
+    description: "Porcelain tile, keystone and coral stone. See the real tile before you buy it.",
     url: "https://www.castileusa.com",
     siteName: "Castile",
     type: "website",
@@ -25,7 +25,7 @@ export default function RootLayout({
   children: React.ReactNode;
 }>) {
   return (
-    <html lang="en" className={`dark ${cormorant.variable} ${cinzel.variable} ${inter.variable}`}>
+    <html lang="en" className={`dark ${marcellus.variable} ${cinzel.variable} ${hanken.variable}`}>
       <body
         className="antialiased bg-black text-white flex flex-col min-h-screen"
       >

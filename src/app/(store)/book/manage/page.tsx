@@ -17,15 +17,14 @@ export default async function ManageAppointment({ searchParams }: { searchParams
     return (
         <div className="bg-ivory pt-[76px] sm:pt-[88px] min-h-[80vh]">
             <div className="mx-auto max-w-xl px-5 sm:px-8 py-16 sm:py-24">
-                <p className="eyebrow mb-4">Appointment</p>
-                {!valid || !appt ? (
+                                {!valid || !appt ? (
                     <>
-                        <h1 className="font-display text-5xl text-ink">Link not valid.</h1>
+                        <h1 className="font-display text-[40px] text-ink">Link not valid.</h1>
                         <p className="mt-4 text-stone">This link is invalid or the appointment no longer exists.</p>
                     </>
                 ) : (
                     <>
-                        <h1 className="font-display text-5xl text-ink leading-tight">
+                        <h1 className="font-display text-[40px] text-ink leading-tight">
                             {done ? (confirm ? "Confirmed." : "Declined.") : confirm ? "Confirm this appointment?" : "Decline this appointment?"}
                         </h1>
                         {done && (
@@ -43,14 +42,14 @@ export default async function ManageAppointment({ searchParams }: { searchParams
                         <dl className="mt-10 border-t border-line">
                             {[
                                 ["Client", appt.name],
-                                ["When", `${appt.date} · ${appt.timeSlot} (ET)`],
+                                ["When", `${appt.date}, ${appt.timeSlot} (ET)`],
                                 ["Format", appt.meetingType || "—"],
                                 ["Phone", appt.phone],
                                 ["Email", appt.email],
                                 ["Status", appt.status],
                             ].map(([k, v]) => (
                                 <div key={k} className="grid grid-cols-[110px_1fr] gap-4 py-4 border-b border-line">
-                                    <dt className="font-caps text-[10.5px] tracking-[0.26em] text-gold pt-1">{k}</dt>
+                                    <dt className="text-stone">{k}</dt>
                                     <dd className="text-ink break-words">{v}</dd>
                                 </div>
                             ))}
@@ -61,7 +60,7 @@ export default async function ManageAppointment({ searchParams }: { searchParams
                                 <input type="hidden" name="id" value={id} />
                                 <input type="hidden" name="a" value={a} />
                                 <input type="hidden" name="sig" value={sig} />
-                                <button type="submit" className={confirm ? "btn-gold" : "btn-ink"}>
+                                <button type="submit" className={confirm ? "btn-ink" : "btn-ink"}>
                                     {confirm ? "Confirm & email client" : "Decline & email client"}
                                 </button>
                             </form>
